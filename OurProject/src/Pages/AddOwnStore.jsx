@@ -21,7 +21,7 @@ const AddOwnStore = () => {
   useEffect(() => {
     const checkStore = async () => {
       try {
-        const res = await axios.get("https://mymern-e51y.onrender.com/api/getyourproducts", {
+        const res = await axios.get("https://supermarket-jn89.onrender.com/api/getyourproducts", {
           headers: { Authorization: `Bearer ${userToken}` },
         });
         if (res.data && res.data.length > 0) {
@@ -72,7 +72,7 @@ const AddOwnStore = () => {
     };
 
     try {
-      await axios.post("https://mymern-e51y.onrender.com/api/poststoredata", storeData, {
+      await axios.post("https://supermarket-jn89.onrender.com/api/poststoredata", storeData, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
       toast.success("Store & products added successfully!");

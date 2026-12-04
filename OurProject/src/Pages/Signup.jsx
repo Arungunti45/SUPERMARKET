@@ -23,7 +23,7 @@
 
 //     try {
 //         await axios.post(
-//             `https://mymern-e51y.onrender.com/api/signup`,
+//             `https://supermarket-jn89.onrender.com/api/signup`,
 //             signupDetails,
 //             {
 //                 headers: { "Content-Type": "application/json" }
@@ -91,7 +91,7 @@ import { useNotification } from "../Context/NotificationContext";
 
 /* ================= AXIOS INSTANCE ================= */
 const api = axios.create({
-  baseURL: "https://mymern-e51y.onrender.com",
+  baseURL: "https://supermarket-jn89.onrender.com",
   timeout: 8000,
   headers: {
     "Content-Type": "application/json",

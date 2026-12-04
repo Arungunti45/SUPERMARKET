@@ -16,7 +16,7 @@ const BluetoothPrinter = () => {
   const fetchData = async () => {
     try {
       const response = await axios.get(
-        "https://mymern-e51y.onrender.com/api/getprintdetails",
+        "https://supermarket-jn89.onrender.com/api/getprintdetails",
         { headers: { Authorization: `Bearer ${userToken}` } }
       );
       setAlldata(response.data || []);
@@ -117,7 +117,7 @@ const printBill = async () => {
     await characteristic.writeValue(cutCommand);
 
     // 🔹 Clear DB after print
-    await axios.delete("https://mymern-e51y.onrender.com/api/deletebillprint", {
+    await axios.delete("https://supermarket-jn89.onrender.com/api/deletebillprint", {
       headers: { Authorization: `Bearer ${userToken}` },
     });
 
@@ -143,7 +143,7 @@ const printBill = async () => {
     if (!ok) return;
 
     try {
-      await axios.delete("https://mymern-e51y.onrender.com/api/deletebillitems", {
+      await axios.delete("https://supermarket-jn89.onrender.com/api/deletebillitems", {
         headers: { Authorization: `Bearer ${userToken}` },
       });
       toast.success("All bill items cleared");

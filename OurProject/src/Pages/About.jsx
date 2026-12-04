@@ -22,7 +22,7 @@
 //     setLoading(true); // start loading
 //     try {
 //       const { data } = await axios.get(
-//         "https://mymern-e51y.onrender.com/api/getAll",
+//         "https://supermarket-jn89.onrender.com/api/getAll",
 //         { headers: { Authorization: `Bearer ${userToken}` } }
 //       );
 
@@ -58,7 +58,7 @@
 
 //     axios
 //       .put(
-//         `https://mymern-e51y.onrender.com/api/update/${item._id}`,
+//         `https://supermarket-jn89.onrender.com/api/update/${item._id}`,
 //         {
 //           counter: 1,
 //           quantity: item.productQuantity + 1,
@@ -83,13 +83,13 @@
 
 //     axios
 //       .put(
-//         `https://mymern-e51y.onrender.com/api/updateDec/${item._id}`,
+//         `https://supermarket-jn89.onrender.com/api/updateDec/${item._id}`,
 //         { counter: -1 },
 //         { headers: { "Content-Type": "application/json" } }
 //       )
 //       .then(() => {
 //         axios.post(
-//           "https://mymern-e51y.onrender.com/api/printdetails",
+//           "https://supermarket-jn89.onrender.com/api/printdetails",
 //           {
 //             pName: item.productname,
 //             selling: item.productSellingPrice,
@@ -109,7 +109,7 @@
 
 //     try {
 //       await axios.delete(
-//         `https://mymern-e51y.onrender.com/api/delete/${item._id}`
+//         `https://supermarket-jn89.onrender.com/api/delete/${item._id}`
 //       );
 //     } catch {
 //       fetchProducts();
@@ -304,7 +304,7 @@ import { DAILY_GROCERIES_100, getProductImage } from "../data/dailyGroceries100"
 
 /* ================= AXIOS INSTANCE ================= */
 const api = axios.create({
-  baseURL: "https://mymern-e51y.onrender.com",
+  baseURL: "https://supermarket-jn89.onrender.com",
   timeout: 8000,
   headers: {
     "Content-Type": "application/json",

@@ -70,7 +70,7 @@ console.log(userToken,"usertoken");
 
     try {
       const res = await axios.post(
-        "https://mymern-e51y.onrender.com/api/addkhatas",
+        "https://supermarket-jn89.onrender.com/api/addkhatas",
         formData,
         {
           headers: { Authorization: `Bearer ${userToken}` }

@@ -39,7 +39,7 @@ export default function NavbarLayout() {
       return;
     }
     axios
-      .get("https://mymern-e51y.onrender.com/api/getAll", {
+      .get("https://supermarket-jn89.onrender.com/api/getAll", {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((res) => {

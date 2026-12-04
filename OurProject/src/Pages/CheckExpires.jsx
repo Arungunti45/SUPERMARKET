@@ -22,7 +22,7 @@ const CheckExpires = () => {
 
   const fetchData = async () => {
     try {
-      const response = await axios.get("https://mymern-e51y.onrender.com/api/getAll", {
+      const response = await axios.get("https://supermarket-jn89.onrender.com/api/getAll", {
         headers: { Authorization: `Bearer ${userToken}` },
       });
 
@@ -76,7 +76,7 @@ const CheckExpires = () => {
     if (!ok) return;
 
     try {
-      await axios.delete(`https://mymern-e51y.onrender.com/api/delete/${id}`, {
+      await axios.delete(`https://supermarket-jn89.onrender.com/api/delete/${id}`, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
       toast.success("Product deleted successfully");

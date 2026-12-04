@@ -130,7 +130,7 @@
 
 //     try {
 //       const res = await axios.post(
-//         "https://mymern-e51y.onrender.com/api/addproducts",
+//         "https://supermarket-jn89.onrender.com/api/addproducts",
 
 //         FinalData,
 //         {
@@ -341,7 +341,7 @@ import { useNotification } from "../Context/NotificationContext";
 
 /* ================= AXIOS INSTANCE ================= */
 const api = axios.create({
-  baseURL: "https://mymern-e51y.onrender.com",
+  baseURL: "https://supermarket-jn89.onrender.com",
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",

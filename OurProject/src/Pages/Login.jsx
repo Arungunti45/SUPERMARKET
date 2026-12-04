@@ -36,7 +36,7 @@
 //     setLoading(true);
 //     try {
 //       const response = await axios.post(
-//         `https://mymern-e51y.onrender.com/api/login`,
+//         `https://supermarket-jn89.onrender.com/api/login`,
 //         loginDetails
 //       );
       
@@ -125,7 +125,7 @@ import { useNotification } from "../Context/NotificationContext";
 
 // ================= AXIOS INSTANCE =================
 const api = axios.create({
-  baseURL: "https://mymern-e51y.onrender.com",
+  baseURL: "https://supermarket-jn89.onrender.com",
   timeout: 8000, // fail fast instead of hanging
   headers: {
     "Content-Type": "application/json",

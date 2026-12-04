@@ -18,7 +18,7 @@ const YourPostedProducts = () => {
   const fetchData = async () => {
     try {
       const res = await axios.get(
-        "https://mymern-e51y.onrender.com/api/getyourproducts",
+        "https://supermarket-jn89.onrender.com/api/getyourproducts",
         { headers: { Authorization: `Bearer ${userToken}` } }
       );
       setAlldata(res.data);
@@ -31,7 +31,7 @@ const YourPostedProducts = () => {
   const fetchBillData = async () => {
     try {
       const res = await axios.get(
-        "https://mymern-e51y.onrender.com/api/getstorebill",
+        "https://supermarket-jn89.onrender.com/api/getstorebill",
         { headers: { Authorization: `Bearer ${userToken}` } }
       );
       setbilldata(res.data);
@@ -66,7 +66,7 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
   console.log(prod,"productssss");
   
   try {
-    await axios.post("https://mymern-e51y.onrender.com/api/printstorebill", {
+    await axios.post("https://supermarket-jn89.onrender.com/api/printstorebill", {
       name:  prod.name,
       price: prod.price,
       quantity:Number(1)
@@ -98,7 +98,7 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
 
     try {
       await axios.delete(
-        "https://mymern-e51y.onrender.com/api/removeitemsfromcart",
+        "https://supermarket-jn89.onrender.com/api/removeitemsfromcart",
         {
           headers: { Authorization: `Bearer ${userToken}` },
           data: { prod },
@@ -202,7 +202,7 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
 
       // clear bill from DB
       await axios.delete(
-        "https://mymern-e51y.onrender.com/api/deletestorebillprint",
+        "https://supermarket-jn89.onrender.com/api/deletestorebillprint",
         { headers: { Authorization: `Bearer ${userToken}` } }
       );
       fetchBillData();

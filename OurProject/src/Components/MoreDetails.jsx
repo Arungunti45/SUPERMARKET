@@ -30,7 +30,7 @@ const MoreDetails = ({salesData}) => {
 
   try {
     await axios.put(
-      `https://mymern-e51y.onrender.com/api/update/${item._id}`,
+      `https://supermarket-jn89.onrender.com/api/update/${item._id}`,
       {
         counter: 1,
         quantity: item.productQuantity + 1,
@@ -55,7 +55,7 @@ const decrease = async (item) => {
 
   try {
     await axios.put(
-      `https://mymern-e51y.onrender.com/api/updateDec/${item._id}`,
+      `https://supermarket-jn89.onrender.com/api/updateDec/${item._id}`,
       { counter: -1 },
       { headers: { "Content-Type": "application/json" } }
     );
@@ -82,7 +82,7 @@ const decrease = async (item) => {
     }
 
     try {
-      await axios.delete(`https://mymern-e51y.onrender.com/api/delete/${item._id}`);
+      await axios.delete(`https://supermarket-jn89.onrender.com/api/delete/${item._id}`);
       toast.success(`"${item.productname}" deleted successfully`);
       navigate("/about");
     } catch (err) {
@@ -94,7 +94,7 @@ const decrease = async (item) => {
   const { id } = useParams();
  const fetchOne = async () => {
       try {
-        const response = await axios.get(`https://mymern-e51y.onrender.com/api/MoreDetails/${id}`);
+        const response = await axios.get(`https://supermarket-jn89.onrender.com/api/MoreDetails/${id}`);
         setProduct(response.data);
       } catch (error) {
         console.error("Error fetching product details:", error);

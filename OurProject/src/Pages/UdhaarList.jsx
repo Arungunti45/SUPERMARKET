@@ -23,7 +23,7 @@ const UdhaarList = ({ refreshTrigger = 0 }) => {
 
   const FetchData = async () => {
     try {
-      const response = await axios.get("https://mymern-e51y.onrender.com/api/getkhatas", {
+      const response = await axios.get("https://supermarket-jn89.onrender.com/api/getkhatas", {
         headers: { Authorization: `Bearer ${userToken}` },
       });
       const meta = JSON.parse(localStorage.getItem("udhaarMeta") || "{}");
@@ -60,7 +60,7 @@ const UdhaarList = ({ refreshTrigger = 0 }) => {
     if (!ok) return;
 
     try {
-      await axios.delete(`https://mymern-e51y.onrender.com/api/deletekhata/${item._id}`);
+      await axios.delete(`https://supermarket-jn89.onrender.com/api/deletekhata/${item._id}`);
       toast.success(`Deleted Udhaar record for ${item.customerName}`);
       FetchData();
     } catch (error) {
@@ -73,7 +73,7 @@ const UdhaarList = ({ refreshTrigger = 0 }) => {
     try {
       const money = i.totalMoney;
       await axios.put(
-        `https://mymern-e51y.onrender.com/api/updatekhata/${i._id}`,
+        `https://supermarket-jn89.onrender.com/api/updatekhata/${i._id}`,
         { money },
         {
           headers: { "Content-Type": "application/json" },

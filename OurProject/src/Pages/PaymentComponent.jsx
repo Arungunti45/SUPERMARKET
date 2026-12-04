@@ -18,7 +18,7 @@ const PaymentComponent = () => {
             const amountInPaise = amountInRupees;
 
             // 1️⃣ Create order from backend
-            const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000";
+            const apiBase = import.meta.env.VITE_API_URL || "https://supermarket-jn89.onrender.com";
             const { data } = await axios.post(`${apiBase}/api/create-order`, {
                 amount: amountInPaise
             });

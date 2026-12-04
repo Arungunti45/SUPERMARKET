@@ -21,13 +21,13 @@ import noImage from "../assets/noImage.jpg";
 import { printViaBluetooth } from "../utils/bluetoothPrint";
 
 const api = axios.create({
-  baseURL: "https://mymern-e51y.onrender.com",
+  baseURL: "https://supermarket-jn89.onrender.com",
   timeout: 30000,
   headers: { "Content-Type": "application/json" },
 });
 
 const PAYMENT_API_BASE =
-  import.meta.env.VITE_API_URL || "http://localhost:5000";
+  import.meta.env.VITE_API_URL || "https://supermarket-jn89.onrender.com";
 
 const CATEGORIES = [
   "All",
