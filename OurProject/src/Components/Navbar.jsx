@@ -1,99 +1,175 @@
-
-
-import { useState } from "react";
-import { FaUserCircle, FaBell, FaHome, FaListUl, FaHeart, FaCog } from "react-icons/fa";
+import {
+  FaUserCircle,
+  FaBell,
+  FaHome,
+  FaListUl,
+  FaHeart,
+  FaCog,
+  FaStore,
+  FaPrint,
+  FaCashRegister,
+} from "react-icons/fa";
 import { TbFileReport } from "react-icons/tb";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+
+const NAV_TABS = [
+  { label: "Your-Items", to: "/about", icon: FaListUl },
+  { label: "Billing", to: "/billing", icon: FaCashRegister },
+  { label: "Check-Expires", to: "/Check-Expires", icon: FaHeart },
+  { label: "Our-Store", to: "/ourstore", icon: FaStore },
+  { label: "Notifications", to: "/notifications", icon: FaBell, desktopOnly: true },
+  { label: "Add Udhaar", to: "/UdhaarForm", icon: TbFileReport },
+  { label: "PrintSettings", to: "/bluetoothprinter", icon: FaPrint },
+  { label: "AddStore", to: "/addownstore", icon: FaHome },
+  { label: "Profile", to: "/profile", icon: FaUserCircle },
+];
 
 export default function NavbarLayout() {
   const tokenFromLs = JSON.parse(localStorage.getItem("userToken"));
-  const Navigate = useNavigate();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  const isActive = (path) => pathname.toLowerCase() === path.toLowerCase();
 
   return (
-    <div className="relative mb-10 bg-gray-100">
-
-      {/* Top Navbar (Mobile) */}
-      <div className="fixed top-0 left-0 w-full bg-gray-200 border-b border-black flex items-center justify-between gap-10 px-4 py-2 z-50 sm:hidden">
-        <h1>D-Tracker</h1>
+    <div className="relative bg-gray-100">
+      {/* Top Navbar (Mobile & Tablet < 1024px) */}
+      <nav
+        aria-label="Mobile top bar"
+        className="fixed top-0 left-0 w-full h-14 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm flex items-center justify-between px-4 z-50 lg:hidden"
+      >
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-lg font-bold text-gray-900 tracking-tight no-underline"
+        >
+          <span className="w-8 h-8 rounded-lg bg-blue-600 text-white inline-flex items-center justify-center text-sm font-extrabold">
+            D
+          </span>
+          <span>D-Tracker</span>
+        </Link>
 
         <div className="flex items-center gap-3">
           {tokenFromLs ? (
             <>
-              <button onClick={() => Navigate("/profile")}>
-                <FaUserCircle className="text-blue-500 text-2xl" />
+              <button
+                type="button"
+                onClick={() => navigate("/notifications")}
+                aria-label="Notifications"
+                className={`p-1.5 rounded-full transition ${
+                  isActive("/notifications") ? "bg-blue-50 text-blue-600" : "text-blue-500 hover:bg-gray-100"
+                }`}
+              >
+                <FaBell className="text-xl" />
               </button>
-              <button onClick={() => Navigate("/notifications")}>
-                <FaBell className="text-blue-500 text-2xl" />
+              <button
+                type="button"
+                onClick={() => navigate("/profile")}
+                aria-label="Profile"
+                className={`p-1.5 rounded-full transition ${
+                  isActive("/profile") ? "bg-blue-50 text-blue-600" : "text-blue-500 hover:bg-gray-100"
+                }`}
+              >
+                <FaUserCircle className="text-2xl" />
               </button>
             </>
           ) : (
-            <button onClick={() => Navigate("/login")} className="text-blue-500 font-semibold">
+            <button
+              type="button"
+              onClick={() => navigate("/Login")}
+              className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
+            >
               Login
             </button>
           )}
         </div>
-      </div>
+      </nav>
 
-      {/* Main Navbar (Desktop) */}
-      <div className="hidden sm:flex justify-between items-center bg-white border-b border-black px-6 py-3 fixed top-0 left-0 w-full z-40">
-        <h1 className="text-lg font-bold text-black">D-Tracker</h1>
-        <ul className="flex gap-6 text-gray-600">
-          {tokenFromLs ? (
-            <>
-              <Link to="/about" className="hover:text-blue-500">Your-Items</Link>
-              <Link to="/Check-Expires" className="hover:text-blue-500">Check-Expires</Link>
-              <Link to="/ourstore" className="hover:text-blue-500">Our-Store</Link>
-              <Link to="/notifications" className="hover:text-blue-500">Notifications</Link>
-              <Link to="/UdhaarForm" className="hover:text-blue-500">Add Udhaar</Link>
-              <Link to="/bluetoothprinter" className="hover:text-blue-500">PrintSettings</Link>
-              <Link to="/addownstore" className="hover:text-blue-500">AddStore</Link>
-              <Link to="/profile" className="hover:text-blue-500">Profile</Link>
-            </>
-          ) : (
-            <Link to="/login" className="hover:text-blue-500">Login</Link>
-          )}
-        </ul>
-      </div>
-
-      {/* Bottom Navbar (Mobile) */}
-      {tokenFromLs && (
-        <div className="fixed bottom-0 left-0 w-full bg-white border-t border-black p-4 overflow-x-auto sm:hidden z-50">
-          <div className="flex justify-start space-x-6 px-4 py-1 min-w-max">
-            <button onClick={() => Navigate("/about")} className="flex flex-col items-center text-black">
-              <FaListUl className="text-lg" />
-              <span className="text-xs">Your-Items</span>
-            </button>
-            <button onClick={() => Navigate("/check-Expires")} className="flex flex-col items-center text-black">
-              <FaHeart className="text-lg" />
-              <span className="text-xs">Check-Expires</span>
-            </button>
-            <button onClick={() => Navigate("/ourstore")} className="flex flex-col items-center text-black">
-              <FaCog className="text-lg" />
-              <span className="text-xs">Our-Store</span>
-            </button>
-            <button onClick={() => Navigate("/udhaarform")} className="flex flex-col items-center text-black">
-              <TbFileReport className="text-lg" />
-              <span className="text-xs">UdhaarForm</span>
-            </button>
-            <button onClick={() => Navigate("/bluetoothprinter")} className="flex flex-col items-center text-black">
-              <FaCog className="text-lg" />
-              <span className="text-xs">PrintItems</span>
-            </button>
-            <button onClick={() => Navigate("/addownstore")} className="flex flex-col items-center text-black">
-              <FaHome className="text-lg" />
-              <span className="text-xs">AddStore</span>
-            </button>
-          </div>
+      {/* Main Navbar (Laptop & Desktop >= 1024px) */}
+      <nav
+        aria-label="Main navigation"
+        className="hidden lg:flex items-center bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm px-6 h-16 fixed top-0 left-0 w-full z-40"
+      >
+        <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-6">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2.5 text-xl font-bold text-gray-900 whitespace-nowrap no-underline shrink-0"
+          >
+            <span className="w-8 h-8 rounded-lg bg-blue-600 text-white inline-flex items-center justify-center text-sm font-extrabold shadow-sm">
+              D
+            </span>
+            <span>D-Tracker</span>
+          </Link>
+          <ul className="flex items-center m-0 p-0 list-none gap-1 xl:gap-2 text-sm font-medium text-gray-600">
+            {tokenFromLs ? (
+              NAV_TABS.map((tab) => (
+                <li key={tab.to} className="flex items-center">
+                  <Link
+                    to={tab.to}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg whitespace-nowrap no-underline transition leading-none ${
+                      isActive(tab.to)
+                        ? "bg-blue-600 text-white font-semibold shadow-sm"
+                        : "text-gray-600 hover:text-blue-600 hover:bg-blue-50/70"
+                    }`}
+                  >
+                    {tab.label}
+                  </Link>
+                </li>
+              ))
+            ) : (
+              <li className="flex items-center">
+                <Link
+                  to="/Login"
+                  className="inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold no-underline hover:bg-blue-700 transition leading-none"
+                >
+                  Login
+                </Link>
+              </li>
+            )}
+          </ul>
         </div>
-      )}
+      </nav>
 
-      {/* Show only login button on mobile if not logged in */}
-      {!tokenFromLs && (
-        <div className="fixed bottom-0 left-0 w-full bg-white border-t border-black p-4 sm:hidden z-50 flex justify-center">
-          <button onClick={() => Navigate("/login")} className="text-blue-500 font-semibold">
+      {/* Bottom Tab Bar (Mobile & Tablet < 1024px) */}
+      {tokenFromLs ? (
+        <nav
+          aria-label="Mobile bottom tabs"
+          className="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] px-2 py-2 overflow-x-auto lg:hidden z-50"
+        >
+          <div className="flex items-center justify-between sm:justify-around gap-2 min-w-max px-2">
+            {NAV_TABS.filter((tab) => !tab.desktopOnly).map((tab) => {
+              const Icon = tab.icon || FaCog;
+              const active = isActive(tab.to);
+              return (
+                <button
+                  type="button"
+                  key={tab.to}
+                  onClick={() => navigate(tab.to)}
+                  className={`flex flex-col items-center justify-center px-3 py-1 rounded-xl transition min-w-[68px] ${
+                    active
+                      ? "text-blue-600 bg-blue-50 font-semibold"
+                      : "text-gray-600 hover:text-blue-600"
+                  }`}
+                >
+                  <Icon className="text-lg mb-0.5" />
+                  <span className="text-[11px] whitespace-nowrap">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      ) : (
+        <nav
+          aria-label="Mobile login bar"
+          className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 p-3 lg:hidden z-50 flex justify-center"
+        >
+          <button
+            type="button"
+            onClick={() => navigate("/Login")}
+            className="w-full max-w-xs py-2 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition"
+          >
             Login
           </button>
-        </div>
+        </nav>
       )}
     </div>
   );

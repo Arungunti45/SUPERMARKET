@@ -87,6 +87,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
+import { useNotification } from "../Context/NotificationContext";
 
 /* ================= AXIOS INSTANCE ================= */
 const api = axios.create({
@@ -99,6 +100,7 @@ const api = axios.create({
 
 const Signup = () => {
   const navigate = useNavigate();
+  const { toast } = useNotification();
 
   const [signupDetails, setSignupDetails] = useState({
     name: "",
@@ -114,18 +116,29 @@ const Signup = () => {
   const handleSignup = async (e) => {
     e.preventDefault();
 
+    if (signupDetails.name.trim().length < 2) {
+      toast.warning("Name must be at least 2 characters");
+      return;
+    }
+
     // ✅ Password validation (unchanged)
     if (signupDetails.password.length < 6) {
-      alert("Password must be at least 6 characters long");
+      toast.warning("Password must be at least 6 characters long");
+      return;
+    }
+
+    if (!/^\d{10}$/.test(String(signupDetails.number || "").trim())) {
+      toast.warning("Please enter a valid 10-digit mobile number");
       return;
     }
 
     try {
       await api.post("/api/signup", signupDetails);
+      toast.success("Account created successfully! Please login.");
       navigate("/Login");
     } catch (error) {
       console.error(error);
-      alert("Signup failed. Please try again.");
+      toast.error("Signup failed. Please try again.");
     }
   };
 

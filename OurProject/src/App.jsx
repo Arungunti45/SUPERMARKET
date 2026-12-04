@@ -25,6 +25,7 @@ import PrinterDiscovery from './Pages/PrinterDiscovery'
 import AddPersnolStore from './Pages/AddPersnolStore'
 import AddOwnStore from './Pages/AddOwnStore'
 import YourPostedProducts from './Pages/YourPostedProducts'
+import Billing from './Pages/Billing'
 // import ExpiredProducts from './Components/ExpiredProducts'
 
 // YourPostedProducts
@@ -45,9 +46,12 @@ const App = () => {
 // }
 // FetchingData()
   return (
-    <div>
-      <Navbar></Navbar>
-      <Routes>
+    <div className="min-h-screen flex flex-col">
+      <header>
+        <Navbar />
+      </header>
+      <main className="flex-1 pt-16 pb-24 lg:pb-8">
+        <Routes>
         <Route path="/home" element={<Home/>}></Route>
            <Route path="/about" element={<About/>}></Route>
            {/* <Route path='/products/:id' element={<MoreDetails ProductsData={AllData}/>}></Route> */}
@@ -71,6 +75,7 @@ const App = () => {
 <Route path='/addstore' element={<AddPersnolStore/>}></Route>
 <Route path='/addownstore' element={<AddOwnStore/>}></Route>
 <Route path='/yourpostedproducts' element={<YourPostedProducts/>}></Route>
+<Route path='/billing' element={<Billing/>}></Route>
 
 
 
@@ -81,6 +86,7 @@ const App = () => {
 
 
       </Routes>
+      </main>
 
       {/* <Hero></Hero> */}
     

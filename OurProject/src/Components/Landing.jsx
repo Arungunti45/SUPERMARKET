@@ -82,14 +82,14 @@ Navigate("/about")
           </h2>
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((feature, index) => (
-              <div
+              <article
                 key={index}
                 className="bg-white p-6 rounded-xl shadow hover:shadow-lg transition"
               >
                 <div className="mb-4" onClick={()=>handleClick(feature)}>{feature.icon}</div>
                 <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
                 <p className="text-gray-600">{feature.description}</p>
-              </div>
+              </article>
             ))}
           </div>
         </div>

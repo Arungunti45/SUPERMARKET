@@ -2,8 +2,10 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
+import { useNotification } from "../Context/NotificationContext";
 
 const AddOwnStore = () => {
+  const { toast } = useNotification();
   const [storeName, setStoreName] = useState("");
   const [storeOwner, setStoreOwner] = useState("");
   const [productName, setProductName] = useState("");
@@ -36,9 +38,16 @@ const AddOwnStore = () => {
 
   const addProduct = (e) => {
     e.preventDefault();
-    if (!productName || !productPrice) return;
+    if (!productName.trim()) {
+      toast.warning("Enter a product name");
+      return;
+    }
+    if (!productPrice || Number(productPrice) <= 0) {
+      toast.warning("Product price must be greater than 0");
+      return;
+    }
 
-    const newProduct = { name: productName, price: productPrice };
+    const newProduct = { name: productName.trim(), price: Number(productPrice) };
     setProducts([...products, newProduct]);
     setProductName("");
     setProductPrice("");
@@ -46,6 +55,15 @@ const AddOwnStore = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!storeExists && (!storeName.trim() || !storeOwner.trim())) {
+      toast.warning("Please enter both Store Name and Owner Name");
+      return;
+    }
+    if (products.length === 0) {
+      toast.warning("Add at least one product before saving");
+      return;
+    }
 
     const storeData = {
       storeName,
@@ -57,17 +75,17 @@ const AddOwnStore = () => {
       await axios.post("https://mymern-e51y.onrender.com/api/poststoredata", storeData, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
-      alert("Store/products added successfully!");
+      toast.success("Store & products added successfully!");
       setProducts([]);
       setStoreExists(true); // store now exists
     } catch (err) {
       console.error(err);
-      alert("Error saving store/products");
+      toast.error("Error saving store/products");
     }
   };
 
   return (
-   <div className="max-w-full sm:max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto mt-10 sm:mt-20 p-4 sm:p-6 bg-white shadow-md rounded-lg">
+   <div className="max-w-full sm:max-w-lg md:max-w-2xl lg:max-w-3xl mx-auto mt-4 sm:mt-8 p-4 sm:p-6 bg-white shadow-md rounded-lg">
   <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-4 text-center">
     Add Your Store / Products
   </h2>

@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 
 import axios from "axios";
 import { CalendarIcon, CurrencyRupeeIcon,ArrowsUpDownIcon, ChartBarIcon
    , TagIcon, CurrencyDollarIcon, CubeIcon } from "@heroicons/react/24/outline";
 import CurrentSales from "./CurrentSales";
+import { useNotification } from "../Context/NotificationContext";
+import { getProductImage } from "../data/dailyGroceries100";
 
 const MoreDetails = ({salesData}) => {
+  const { toast, confirmDialog } = useNotification();
+  const navigate = useNavigate();
   console.log(salesData,"sales data");
   
   
@@ -33,8 +37,10 @@ const MoreDetails = ({salesData}) => {
       },
       { headers: { "Content-Type": "application/json" } }
     );
+    toast.success(`Added 1 "${item.productname}" (Qty: ${item.productQuantity + 1})`);
   } catch (err) {
     console.error("Error updating:", err);
+    toast.error("Failed to update quantity");
     fetchOne(); // rollback if failed
   }
 };
@@ -53,31 +59,37 @@ const decrease = async (item) => {
       { counter: -1 },
       { headers: { "Content-Type": "application/json" } }
     );
+    toast.info(`Removed 1 "${item.productname}" (Qty: ${item.productQuantity - 1})`);
   } catch (err) {
     console.error("Error decreasing:", err);
+    toast.error("Failed to update quantity");
     fetchOne(); // rollback if failed
   }
 };
 
-  const Delete=async(item)=>{
-    console.log(item._id);
-    const confirmation=confirm("are you sure to delete product")
-    if (confirmation) {
-       const response =await axios.delete(`https://mymern-e51y.onrender.com/api/delete/${item._id}`)
-    .then((res)=>  console.log(res)
-    
-    ).catch((err)=>console.log(err)
-    )
-    }else{
-      alert("you cancleed your delete")
-    }
-    
-    
-    console.log(response);
-  
-    
+  const Delete = async (item) => {
+    const confirmation = await confirmDialog({
+      title: "Delete Product",
+      message: `Are you sure you want to delete "${item.productname}"? This action cannot be undone.`,
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      variant: "danger",
+    });
 
-  }
+    if (!confirmation) {
+      toast.info("Deletion cancelled");
+      return;
+    }
+
+    try {
+      await axios.delete(`https://mymern-e51y.onrender.com/api/delete/${item._id}`);
+      toast.success(`"${item.productname}" deleted successfully`);
+      navigate("/about");
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to delete product");
+    }
+  };
   const [product, setProduct] = useState(null);
   const { id } = useParams();
  const fetchOne = async () => {
@@ -105,7 +117,7 @@ const decrease = async (item) => {
   {/* Image */}<div className="flex flex-col sm:flex-row items-center gap-4">
   {/* Image */}
   <img
-    src={product.base64}
+    src={getProductImage(product.productname, product.productCategory, product.base64)}
     alt={product.productname}
     className="w-full sm:w-[50vw]  rounded-md shadow-md object-cover"
     style={{ maxHeight: "400px" }}

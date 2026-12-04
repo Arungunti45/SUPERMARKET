@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { useNotification } from "../Context/NotificationContext";
 
 const UdhaarList = () => {
+  const { toast, confirmDialog } = useNotification();
   const [allData, setAllData] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortOrder, setSortOrder] = useState("asc"); // asc / desc
@@ -30,11 +32,22 @@ const UdhaarList = () => {
   }, []);
 
   const DeletePayment = async (item) => {
+    const ok = await confirmDialog({
+      title: "Delete Udhaar Record",
+      message: `Are you sure you want to delete "${item.customerName}"'s Udhaar record?`,
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      variant: "danger",
+    });
+    if (!ok) return;
+
     try {
       await axios.delete(`https://mymern-e51y.onrender.com/api/deletekhata/${item._id}`);
+      toast.success(`Deleted Udhaar record for ${item.customerName}`);
       FetchData();
     } catch (error) {
       console.log(error);
+      toast.error("Failed to delete Udhaar record");
     }
   };
 
@@ -48,9 +61,11 @@ const UdhaarList = () => {
           headers: { "Content-Type": "application/json" },
         }
       );
+      toast.success(`Payment cleared for ${i.customerName}`);
       FetchData();
     } catch (error) {
       console.log(error);
+      toast.error("Failed to clear payment");
     }
   };
 
@@ -87,7 +102,7 @@ const UdhaarList = () => {
   });
 
   return (
-    <div className="mt-20 mb-15 px-4 sm:px-8">
+    <div className="mt-4 sm:mt-8 mb-8 px-4 sm:px-8 max-w-7xl mx-auto">
       <h1 className="font-bold mb-5 text-center text-2xl">Your Khatass</h1>
 
       {/* 🔍 Search + Sort Controls */}

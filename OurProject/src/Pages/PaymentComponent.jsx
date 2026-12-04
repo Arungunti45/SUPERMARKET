@@ -1,8 +1,10 @@
 
 import React from "react";
 import axios from "axios";
+import { useNotification } from "../Context/NotificationContext";
 
 const PaymentComponent = () => {
+    const { toast } = useNotification();
 
     const handlePayment = async (planName, amountInRupees) => {
         try {
@@ -10,7 +12,8 @@ const PaymentComponent = () => {
             const amountInPaise = amountInRupees;
 
             // 1️⃣ Create order from backend
-            const { data } = await axios.post("https://mymern-e51y.onrender.com/api/create-order", {
+            const apiBase = import.meta.env.VITE_API_URL || "http://localhost:5000";
+            const { data } = await axios.post(`${apiBase}/api/create-order`, {
                 amount: amountInPaise
             });
 
@@ -23,7 +26,7 @@ const PaymentComponent = () => {
                 description: `Subscription Plan: ${planName}`,
                 order_id: data.id,
                 handler: function (response) {
-                    alert(`✅ Payment successful for ${planName}!\nPayment ID: ${response.razorpay_payment_id}`);
+                    toast.success(`Payment successful for ${planName}!`);
                     localStorage.setItem("paymentDetails",JSON.stringify({paymentId:response.razorpay_payment_id,planName:planName}))
                 },
                 prefill: {
@@ -38,6 +41,7 @@ const PaymentComponent = () => {
             rzp.open();
         } catch (error) {
             console.error(error);
+            toast.error("Unable to start Razorpay payment");
         }
     };
 

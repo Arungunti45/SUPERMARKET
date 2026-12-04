@@ -148,7 +148,7 @@
 //   };
 
 //   return (
-//     <div className="bg-gray-50 mx-auto mt-20 w-[70vw] sm:w-[60vw] md:w-[50vw] lg:w-[40vw]">
+//     <div className="bg-gray-50 mx-auto mt-4 w-full max-w-xl px-4 sm:px-0">
 
 //       {/* Add Item Button */}
 //       {!showForm && (
@@ -337,6 +337,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import image from "../assets/noImage.jpg";
+import { useNotification } from "../Context/NotificationContext";
 
 /* ================= AXIOS INSTANCE ================= */
 const api = axios.create({
@@ -347,8 +348,9 @@ const api = axios.create({
   },
 });
 
-const Hero = () => {
+const Hero = ({ onProductAdded }) => {
   const myref = useRef(null);
+  const { toast } = useNotification();
 
   const [handleProducts, setHandleproducts] = useState({
     productname: "",
@@ -372,9 +374,39 @@ const Hero = () => {
   const handleForm = async (e) => {
     e.preventDefault();
 
-    const FinalData = { ...handleProducts, base64, inpValue };
+    const name = handleProducts.productname.trim();
+    const qty = Number(handleProducts.productQuantity);
+    const actualPrice = Number(handleProducts.productActualPrice);
+    const sellingPrice = Number(handleProducts.productSellingPrice);
+
+    if (name.length < 2) {
+      toast.warning("Product name must be at least 2 characters");
+      return;
+    }
+    if (!handleProducts.productCategory) {
+      toast.warning("Please select a product category");
+      return;
+    }
+    if (!qty || qty <= 0) {
+      toast.warning("Stock quantity must be greater than 0");
+      return;
+    }
+    if (!actualPrice || actualPrice <= 0 || !sellingPrice || sellingPrice <= 0) {
+      toast.warning("MRP and Selling Price must be greater than 0");
+      return;
+    }
+    if (!handleProducts.ProductExpiry) {
+      toast.warning("Please select an expiry date");
+      return;
+    }
+
+    const FinalData = { ...handleProducts, productname: name, base64, inpValue };
     const data = JSON.parse(localStorage.getItem("userToken"));
     const userToken = data?.token;
+    if (!userToken) {
+      toast.warning("Please login first to add a product");
+      return;
+    }
 
     // 🔥 Optimistic UI: close instantly
     setShowForm(false);
@@ -384,23 +416,26 @@ const Hero = () => {
         headers: { Authorization: `Bearer ${userToken}` },
       });
 
-      alert("✅ Product saved!");
+      toast.success(`"${handleProducts.productname || "Product"}" added to store!`);
+      onProductAdded?.();
     } catch (err) {
       console.error(err);
-      alert("❌ Failed to save product");
+      toast.error("Failed to save product");
     }
   };
 
   return (
-    <div className="bg-gray-50 mx-auto mt-20 w-[70vw] sm:w-[60vw] md:w-[50vw] lg:w-[40vw]">
+    <div className="mx-auto mt-2 w-full max-w-md px-4 sm:px-0">
 
       {/* Add Item Button */}
       {!showForm && (
         <button
+          type="button"
           onClick={() => setShowForm(true)}
-          className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition duration-200"
+          className="w-full py-2.5 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-sm hover:shadow transition duration-200 flex items-center justify-center gap-2"
         >
-          ➕ Add Item
+          <span>➕</span>
+          <span>Add Item</span>
         </button>
       )}
 
@@ -443,6 +478,7 @@ const Hero = () => {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Choose Category</option>
+                <option>Vegetables</option>
                 <option>Biscuits</option>
                 <option>Stationery</option>
                 <option>Cosmetics</option>

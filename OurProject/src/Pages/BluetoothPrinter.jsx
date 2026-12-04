@@ -1,8 +1,10 @@
 
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { useNotification } from "../Context/NotificationContext";
 
 const BluetoothPrinter = () => {
+  const { toast, confirmDialog } = useNotification();
   const [device, setDevice] = useState(null);
   const [connected, setConnected] = useState(false);
   const [alldata, setAlldata] = useState([]);
@@ -56,7 +58,7 @@ const BluetoothPrinter = () => {
 // ✅ Print bill
 const printBill = async () => {
   if (!device || !connected) {
-    alert("Please connect to a printer first!");
+    toast.warning("Please connect to a printer first!");
     return;
   }
 
@@ -120,23 +122,40 @@ const printBill = async () => {
     });
 
     fetchData();
+    toast.success("Bill printed & cleared!");
     console.log("🖨️ Bill Printed:\n", bill);
   } catch (error) {
     console.error("❌ Error printing:", error);
+    toast.error("Failed to print bill");
   }
 };
 
 
   // Cancel all items
   const handleDelete = async () => {
-    await axios.delete("https://mymern-e51y.onrender.com/api/deletebillitems", {
-      headers: { Authorization: `Bearer ${userToken}` },
+    const ok = await confirmDialog({
+      title: "Clear Bill Items",
+      message: "Are you sure you want to remove all items from this bill?",
+      confirmText: "Clear All",
+      cancelText: "Cancel",
+      variant: "danger",
     });
-    fetchData();
+    if (!ok) return;
+
+    try {
+      await axios.delete("https://mymern-e51y.onrender.com/api/deletebillitems", {
+        headers: { Authorization: `Bearer ${userToken}` },
+      });
+      toast.success("All bill items cleared");
+      fetchData();
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to clear bill items");
+    }
   };
 
   return (
-    <div className="p-6 max-w-md mx-auto bg-white rounded-2xl shadow-lg mt-20">
+    <div className="p-4 sm:p-6 max-w-md mx-auto bg-white rounded-2xl shadow-lg mt-4 sm:mt-8 mx-4 sm:mx-auto">
       <h2 className="text-2xl font-bold text-gray-800 mb-4 text-center">
         🖨️ Store Items Printer
       </h2>

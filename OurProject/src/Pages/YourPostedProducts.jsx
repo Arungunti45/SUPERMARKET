@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { useNotification } from "../Context/NotificationContext";
 
 const YourPostedProducts = () => {
+  const { toast, confirmDialog } = useNotification();
   const [alldata, setAlldata] = useState([]);
   const [getbilldata, setbilldata] = useState([]);
   const [device, setDevice] = useState(null);
@@ -74,9 +76,10 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
 
     // 3. Refresh bill/cart
     fetchBillData();
-    alert("item addedd")
+    toast.success(`"${prod.name}" added to bill`);
   } catch (err) {
     console.error("❌ Error adding to bill:", err.response?.data || err.message);
+    toast.error("Failed to add item to bill");
   }
 };
 
@@ -84,21 +87,28 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
   
   
   const handleRemove = async (prod) => {
-  console.log(prod.name);
-  
+    const ok = await confirmDialog({
+      title: "Remove Item from Bill",
+      message: `Are you sure you want to remove "${prod.name}" from the bill?`,
+      confirmText: "Remove",
+      cancelText: "Cancel",
+      variant: "danger",
+    });
+    if (!ok) return;
+
     try {
       await axios.delete(
         "https://mymern-e51y.onrender.com/api/removeitemsfromcart",
-        
         {
           headers: { Authorization: `Bearer ${userToken}` },
-data:{prod}
+          data: { prod },
         }
       );
       fetchBillData();
-      alert("item removed successfully")
+      toast.success(`"${prod.name}" removed from bill`);
     } catch (err) {
       console.error("❌ Error removing item:", err);
+      toast.error("Failed to remove item");
     }
   };
 
@@ -130,7 +140,7 @@ data:{prod}
 
   const printBill = async () => {
     if (!device || !connected) {
-      alert("Please connect to a printer first!");
+      toast.warning("Please connect to a printer first!");
       return;
     }
 
@@ -196,10 +206,12 @@ data:{prod}
         { headers: { Authorization: `Bearer ${userToken}` } }
       );
       fetchBillData();
+      toast.success("Store bill printed & cleared!");
 
       console.log("🖨️ Bill Printed:\n", bill);
     } catch (err) {
       console.error("❌ Error printing:", err);
+      toast.error("Failed to print bill");
     }
   };
 

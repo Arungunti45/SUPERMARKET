@@ -3,8 +3,10 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/solid";
 import ExpiredProducts from "../Components/ExpiredProducts";
+import { useNotification } from "../Context/NotificationContext";
 
 const CheckExpires = () => {
+  const { toast, confirmDialog } = useNotification();
   const [allData, setAllData] = useState({
     expired: [],
     within7Days: [],
@@ -62,13 +64,24 @@ const CheckExpires = () => {
   }, []);
 
   const handleDelete = async (id) => {
+    const ok = await confirmDialog({
+      title: "Delete Expired Product",
+      message: "Are you sure you want to permanently delete this product?",
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      variant: "danger",
+    });
+    if (!ok) return;
+
     try {
       await axios.delete(`https://mymern-e51y.onrender.com/api/delete/${id}`, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
+      toast.success("Product deleted successfully");
       fetchData(); // refresh list
     } catch (error) {
       console.error("Delete failed:", error);
+      toast.error("Failed to delete product");
     }
   };
 
@@ -79,7 +92,7 @@ const CheckExpires = () => {
       </h2>
 
       {products.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {products.map((product, index) => (
             <div
               key={index}

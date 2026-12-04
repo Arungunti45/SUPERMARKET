@@ -1,7 +1,9 @@
 import React, { useState } from 'react'
 import axios from 'axios';
+import { useNotification } from '../Context/NotificationContext';
 
 const UdhaarCheckForm = () => {
+  const { toast } = useNotification();
 
   const [formData, setFormData] = useState({
     customerName: "",
@@ -18,9 +20,35 @@ const UdhaarCheckForm = () => {
   const handleSubmit=async(e)=>{
 
     e.preventDefault()
+
+    if (formData.customerName.trim().length < 2) {
+      toast.warning("Customer name must be at least 2 characters");
+      return;
+    }
+    if (!formData.items.trim()) {
+      toast.warning("Please enter the purchased items");
+      return;
+    }
+    const total = Number(formData.totalMoney);
+    const given = Number(formData.moneyGiven || 0);
+    if (!total || total <= 0) {
+      toast.warning("Total money must be greater than 0");
+      return;
+    }
+    if (given < 0 || given > total) {
+      toast.warning("Money given must be between 0 and Total Money");
+      return;
+    }
+    if (!formData.remainderDate) {
+      toast.warning("Please select a reminder date");
+      return;
+    }
     
   const data=JSON.parse(localStorage.getItem("userToken")) 
-console.log(data,"datauser");
+  if (!data?.token) {
+    toast.warning("Please login first");
+    return;
+  }
 
 const userToken=data.token
 console.log(userToken,"usertoken");
@@ -34,19 +62,17 @@ console.log(userToken,"usertoken");
     headers: { Authorization: `Bearer ${userToken}` }
   })
 
-  console.log("KhataAddedd");
- setFormData({
-    customerName: "",
-    items: "",
-    totalMoney: "",
-    moneyGiven: "",
-    remainderDate: "",
-  });
-  
-    }catch(err){
-
+      toast.success(`Udhaar entry added for ${formData.customerName || "customer"}`);
+      setFormData({
+        customerName: "",
+        items: "",
+        totalMoney: "",
+        moneyGiven: "",
+        remainderDate: "",
+      });
+    } catch (err) {
       console.log(err);
-      
+      toast.error("Failed to add Udhaar entry");
     }
     
   }
@@ -57,7 +83,7 @@ console.log(userToken,"usertoken");
     
   
   return (
-    <div className='mt-40'>
+    <div className='mt-4 sm:mt-8 px-4'>
       
 
  <div className="min-h-screen flex justify-center items-center bg-gray-100 p-4">

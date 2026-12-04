@@ -131,7 +131,7 @@
 //     <div>
 //       <Hero />
 
-//       <div className="p-4 mt-5">
+//       <section aria-label="Store inventory" className="p-4 mt-5">
 //         {/* Search + Category */}
 //         <div className="mb-10 flex flex-col md:flex-row gap-4 md:gap-6 w-full">
 //           <select
@@ -168,7 +168,7 @@
 //         ) : filteredProducts.length === 0 ? (
 //           <p className="text-center text-lg font-medium">No products found</p>
 //         ) : (
-//           <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mb-20">
+//           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mb-8">
 //             {filteredProducts.map((item) => {
 //               const initialQuantity = Number(item?.inpValue) || 0;
 //               const currentQuantity = Number(item?.productQuantity) || 0;
@@ -298,6 +298,9 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import Hero from "../Components/Hero";
+import { useNotification } from "../Context/NotificationContext";
+import noImage from "../assets/noImage.jpg";
+import { DAILY_GROCERIES_100, getProductImage } from "../data/dailyGroceries100";
 
 /* ================= AXIOS INSTANCE ================= */
 const api = axios.create({
@@ -310,6 +313,7 @@ const api = axios.create({
 
 const About = () => {
   const Navigate = useNavigate();
+  const { toast, confirmDialog } = useNotification();
   const [allProducts, setAllProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [category, setCategory] = useState("All");
@@ -338,6 +342,29 @@ const About = () => {
       }));
 
       setAllProducts(updated);
+
+      const hasVegetables = updated.some((p) => p.productCategory === "Vegetables");
+      if (updated.length > 0 && !hasVegetables && userToken && !localStorage.getItem("vegSeeded_v1")) {
+        localStorage.setItem("vegSeeded_v1", "true");
+        const vegItems = DAILY_GROCERIES_100.filter((p) => p.productCategory === "Vegetables");
+        await Promise.all(
+          vegItems.map((item) =>
+            api.post("/api/addproducts", item, {
+              headers: { Authorization: `Bearer ${userToken}` },
+            })
+          )
+        );
+        toast.success(`Added ${vegItems.length} daily vegetables to your store!`);
+        const refreshed = await api.get("/api/getAll", {
+          headers: { Authorization: `Bearer ${userToken}` },
+        });
+        setAllProducts(
+          (Array.isArray(refreshed.data) ? refreshed.data : []).map((item) => ({
+            ...item,
+            isExpired: new Date(item.ProductExpiry) < today,
+          }))
+        );
+      }
     } catch (err) {
       console.error("Error fetching products:", err);
     } finally {
@@ -363,11 +390,15 @@ const About = () => {
     );
 
     // fire-and-forget
+    toast.success(`Added 1 "${item.productname}" (Qty: ${item.productQuantity + 1})`);
     api.put(`/api/update/${item._id}`, {
       counter: 1,
       quantity: item.productQuantity + 1,
       inpValue: (item.inpValue || 0) + 1,
-    }).catch(() => fetchProducts());
+    }).catch(() => {
+      toast.error("Failed to update quantity");
+      fetchProducts();
+    });
   };
 
   const handleDecrease = (item, e) => {
@@ -383,6 +414,7 @@ const About = () => {
     );
 
     // update quantity
+    toast.info(`Removed 1 "${item.productname}" (Qty: ${item.productQuantity - 1})`);
     api
       .put(`/api/updateDec/${item._id}`, { counter: -1 })
       .then(() => {
@@ -397,18 +429,30 @@ const About = () => {
           { headers: { Authorization: `Bearer ${userToken}` } }
         );
       })
-      .catch(() => fetchProducts());
+      .catch(() => {
+        toast.error("Failed to update quantity");
+        fetchProducts();
+      });
   };
 
   const handleDelete = async (item, e) => {
     e.stopPropagation();
-    if (!confirm("Are you sure you want to delete this product?")) return;
+    const ok = await confirmDialog({
+      title: "Delete Product",
+      message: `Are you sure you want to delete "${item.productname}" from your store?`,
+      confirmText: "Delete",
+      cancelText: "Cancel",
+      variant: "danger",
+    });
+    if (!ok) return;
 
     setAllProducts((prev) => prev.filter((p) => p._id !== item._id));
 
     try {
       await api.delete(`/api/delete/${item._id}`);
+      toast.success(`"${item.productname}" deleted successfully`);
     } catch {
+      toast.error("Failed to delete product");
       fetchProducts();
     }
   };
@@ -425,17 +469,19 @@ const About = () => {
   );
 
   return (
-    <div>
-      <Hero />
+    <div className="bg-gray-50/70 min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-8">
+        <Hero onProductAdded={fetchProducts} />
 
-      <div className="p-4 mt-5">
-        {/* Search + Category */}
-        <div className="mb-10 flex flex-col md:flex-row gap-4 md:gap-6 w-full">
-          <select
-            onChange={(e) => setCategory(e.target.value)}
-            className="w-full md:w-1/3 px-4 py-2 border border-gray-300 rounded-lg"
-          >
+        <section aria-label="Store inventory" className="mt-6">
+          {/* Search + Category */}
+          <div className="mb-8 flex flex-col md:flex-row gap-3 md:gap-4 w-full bg-white p-3 sm:p-4 rounded-2xl border border-gray-200/80 shadow-sm">
+            <select
+              onChange={(e) => setCategory(e.target.value)}
+              className="w-full md:w-1/3 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
             <option value="All">All</option>
+            <option>Vegetables</option>
             <option>Biscuits</option>
             <option>Stationery</option>
             <option>Cosmetics</option>
@@ -446,25 +492,30 @@ const About = () => {
             <option>Others</option>
           </select>
 
-          <input
-            type="text"
-            placeholder="🔍 Search products..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full md:w-2/3 px-4 py-2 border border-gray-300 rounded-lg shadow-sm"
-          />
-        </div>
+            <input
+              type="text"
+              placeholder="🔍 Search products..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full md:w-2/3 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
 
-        <h1 className="text-2xl font-bold text-center mb-6">
-          Available Products
-        </h1>
+          <div className="flex items-center justify-between mb-5">
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+              Available Products
+            </h1>
+            <span className="text-xs sm:text-sm font-medium text-gray-500 bg-white px-3 py-1 rounded-full border border-gray-200">
+              {filteredProducts.length} {filteredProducts.length === 1 ? "item" : "items"}
+            </span>
+          </div>
 
         {loading ? (
           <p className="text-center text-lg font-medium">Loading products...</p>
         ) : filteredProducts.length === 0 ? (
           <p className="text-center text-lg font-medium">No products found</p>
         ) : (
-          <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mb-20">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 mb-8">
             {filteredProducts.map((item) => {
               const initialQuantity = Number(item?.inpValue) || 0;
               const currentQuantity = Number(item?.productQuantity) || 0;
@@ -479,73 +530,86 @@ const About = () => {
               const totalAmountSpent = initialQuantity * actualPrice;
 
               return (
-                <div
+                <article
                   key={item._id}
                   onClick={(e) => handleDetails(item, e)}
-                  className={`relative flex flex-col bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow ${
+                  className={`relative flex flex-col bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden hover:shadow-md transition-all cursor-pointer ${
                     item.isExpired
                       ? "opacity-50 bg-gray-100 cursor-not-allowed"
                       : ""
                   }`}
                 >
                   <button
+                    type="button"
                     onClick={(e) => handleDelete(item, e)}
-                    className="absolute top-2 right-2 bg-red-600 text-white w-7 h-7 flex items-center justify-center rounded-full hover:bg-red-700"
+                    aria-label={`Delete ${item.productname}`}
+                    className="absolute top-2.5 right-2.5 bg-red-600 text-white w-7 h-7 flex items-center justify-center rounded-full shadow hover:bg-red-700 transition text-xs font-bold"
                   >
                     ✕
                   </button>
 
                   <img
-                    src={
-                      item.base64 ||
-                      "https://via.placeholder.com/150?text=No+Image"
-                    }
+                    src={getProductImage(item.productname, item.productCategory, item.base64) || noImage}
                     alt={item.productname}
-                    className="h-32 sm:h-40 md:h-48 w-full object-cover"
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = noImage;
+                    }}
+                    className="h-36 sm:h-40 md:h-44 w-full object-cover bg-gray-100"
                   />
 
-                  <div className="p-2 sm:p-3 md:p-4">
-                    <h2 className="font-semibold">{item.productname}</h2>
-                    <p className="text-xs text-gray-600">
-                      {item.productCategory}
-                    </p>
+                  <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="font-semibold text-gray-900 text-base leading-snug line-clamp-1">
+                          {item.productname}
+                        </h2>
+                      </div>
+                      <span className="inline-block mt-1 text-[11px] font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+                        {item.productCategory}
+                      </span>
 
-                    <div className="mt-2 flex justify-between text-xs">
-                      <span className="text-green-600 font-bold">
-                        Selling: ₹{item.productSellingPrice}
-                      </span>
-                      <span className="text-red-500 font-bold">
-                        MRP: ₹{item.productActualPrice}
-                      </span>
+                      <div className="mt-3 flex items-center justify-between text-xs sm:text-sm">
+                        <span className="text-emerald-600 font-bold">
+                          Selling: ₹{item.productSellingPrice}
+                        </span>
+                        <span className="text-rose-500 font-semibold">
+                          MRP: ₹{item.productActualPrice}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="mt-3 flex w-full gap-2">
                       <button
+                        type="button"
                         onClick={(e) => handleDecrease(item, e)}
                         disabled={item.isExpired}
-                        className="flex-1 bg-blue-600 text-white py-2 rounded"
+                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold text-base py-2 rounded-xl flex items-center justify-center transition disabled:opacity-50"
                       >
-                        -
+                        −
                       </button>
 
-                      <span className="flex-1 flex items-center justify-center font-bold bg-gray-100 rounded">
+                      <span className="flex-1 flex items-center justify-center font-bold text-gray-900 bg-gray-100 rounded-xl border border-gray-200/70">
                         {item.productQuantity}
                       </span>
 
                       <button
+                        type="button"
                         onClick={(e) => handleIncrease(item, e)}
                         disabled={item.isExpired}
-                        className="flex-1 bg-green-600 text-white py-2 rounded"
+                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base py-2 rounded-xl flex items-center justify-center transition disabled:opacity-50"
                       >
                         +
                       </button>
                     </div>
                   </div>
-                </div>
+                </article>
               );
             })}
-          </div>
-        )}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
