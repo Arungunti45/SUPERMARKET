@@ -15,9 +15,16 @@ const app = express();
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
+const envOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 const allowedOrigins = [
-  "http://localhost:5173",       // for local dev
-  "https://my-mern.vercel.app"   // for production
+  "http://localhost:5173", // for local dev
+  "https://my-mern.vercel.app", // for production
+  "https://inventorybillingsystem1.vercel.app", // deployed frontend
+  ...envOrigins,
 ];
 
 app.use(cors({
