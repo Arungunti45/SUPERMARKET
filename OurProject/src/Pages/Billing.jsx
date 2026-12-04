@@ -12,14 +12,17 @@ import {
   Search,
   ShoppingCart,
   Trash2,
+  History,
+  X,
 } from "lucide-react";
 import { useNotification } from "../Context/NotificationContext";
 import { getProductImage } from "../data/dailyGroceries100";
 import noImage from "../assets/noImage.jpg";
+import { printViaBluetooth } from "../utils/bluetoothPrint";
 
 const api = axios.create({
   baseURL: "https://mymern-e51y.onrender.com",
-  timeout: 10000,
+  timeout: 30000,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -57,11 +60,49 @@ const Billing = () => {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [paymentMode, setPaymentMode] = useState("Cash");
+  const [udhaarPaid, setUdhaarPaid] = useState("");
+  const [udhaarPayVia, setUdhaarPayVia] = useState("Cash");
+  const [udhaarInterestRate, setUdhaarInterestRate] = useState("0");
+  const [udhaarInterestType, setUdhaarInterestType] = useState("monthly");
+  const [udhaarReminderDate, setUdhaarReminderDate] = useState(() =>
+    new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+  );
   const [processing, setProcessing] = useState(false);
   const [receipt, setReceipt] = useState(null);
+  const [showHistory, setShowHistory] = useState(false);
+  const [billHistory, setBillHistory] = useState(() =>
+    JSON.parse(localStorage.getItem("billHistory") || "[]")
+  );
 
   const authData = JSON.parse(localStorage.getItem("userToken") || "null");
   const userToken = authData?.token;
+
+  const fetchBillHistory = async () => {
+    if (!userToken) return;
+    try {
+      const res = await axios.get(`${PAYMENT_API_BASE}/api/invoices`, {
+        headers: { Authorization: `Bearer ${userToken}` },
+      });
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        const mapped = res.data.map((inv) => ({
+          id: inv.invoiceId || inv._id,
+          date: inv.createdAt ? new Date(inv.createdAt).toLocaleString() : "",
+          customer: inv.customer || "Walk-in Customer",
+          phone: inv.phone || "",
+          paymentMode: inv.paymentMode || "Cash",
+          items: inv.items || [],
+          sellingTotal: inv.sellingTotal || 0,
+          mrpTotal: inv.mrpTotal || 0,
+          savings: inv.savings || 0,
+          totalUnits: inv.totalUnits || 0,
+        }));
+        setBillHistory(mapped);
+        localStorage.setItem("billHistory", JSON.stringify(mapped.slice(0, 50)));
+      }
+    } catch {
+      // fallback silently to localStorage billHistory
+    }
+  };
 
   const fetchInventory = async () => {
     setLoading(true);
@@ -85,6 +126,7 @@ const Billing = () => {
 
   useEffect(() => {
     fetchInventory();
+    fetchBillHistory();
   }, []);
 
   const filteredProducts = useMemo(() => {
@@ -217,33 +259,97 @@ const Billing = () => {
         )
       );
 
+      const paidNow =
+        modeUsed === "Udhaar"
+          ? Number(udhaarPaid || 0)
+          : totals.sellingTotal;
+      const balanceDue = Math.max(totals.sellingTotal - paidNow, 0);
+
       // 3. Record Udhaar if payment mode is Udhaar
       if (modeUsed === "Udhaar") {
-        await api.post(
+        if (!userToken) {
+          toast.error("Please login again to record Udhaar");
+          setProcessing(false);
+          return;
+        }
+        const khataRes = await api.post(
           "/api/addkhatas",
           {
             customerName: customerName.trim(),
+            customerPhone: customerPhone.trim(),
             items: cart.map((i) => `${i.productname} x${i.qty}`).join(", "),
-            totalMoney: totals.sellingTotal,
-            moneyGiven: 0,
-            remainderDate: new Date(Date.now() + 7 * 86400000)
-              .toISOString()
-              .slice(0, 10),
-            paymentStatus: "pending",
+            totalMoney: Number(totals.sellingTotal),
+            moneyGiven: Number(paidNow),
+            interestRate: Number(udhaarInterestRate || 0),
+            interestType: udhaarInterestType,
+            remainderDate: udhaarReminderDate,
+            paymentStatus: balanceDue <= 0 ? "cleared" : "pending",
           },
           { headers: { Authorization: `Bearer ${userToken}` } }
         );
+        const savedId = khataRes?.data?._id;
+        const meta = JSON.parse(localStorage.getItem("udhaarMeta") || "{}");
+        const metaEntry = {
+          customerPhone: customerPhone.trim(),
+          interestRate: Number(udhaarInterestRate || 0),
+          interestType: udhaarInterestType || "monthly",
+          createdAt: khataRes?.data?.createdAt || new Date().toISOString(),
+        };
+        if (savedId) meta[savedId] = metaEntry;
+        meta[`${customerName.trim().toLowerCase()}|${Number(totals.sellingTotal)}|${udhaarReminderDate}`] = metaEntry;
+        localStorage.setItem("udhaarMeta", JSON.stringify(meta));
       }
 
-      setReceipt({
+      const newReceipt = {
         id: `BILL-${Date.now().toString().slice(-6)}`,
         date: new Date().toLocaleString(),
         customer: customerName.trim() || "Walk-in Customer",
         phone: customerPhone.trim(),
         paymentMode: modeUsed,
+        paidAmount: paidNow,
+        remainingAmount: balanceDue,
+        reminderDate: modeUsed === "Udhaar" ? udhaarReminderDate : "",
         items: cart,
         ...totals,
+      };
+
+      setReceipt(newReceipt);
+      setBillHistory((prev) => {
+        const next = [newReceipt, ...prev].slice(0, 50);
+        localStorage.setItem("billHistory", JSON.stringify(next));
+        return next;
       });
+
+      // Persist invoice to backend (best-effort)
+      axios
+        .post(
+          `${PAYMENT_API_BASE}/api/invoices`,
+          { invoiceId: newReceipt.id, ...newReceipt },
+          { headers: { Authorization: `Bearer ${userToken}` } }
+        )
+        .catch(() => {});
+
+      // Auto-send SMS confirmation if 10-digit customer mobile was provided
+      const cleanPhone = customerPhone.trim();
+      if (/^\d{10}$/.test(cleanPhone) && userToken) {
+        const smsText =
+          modeUsed === "Udhaar" && balanceDue > 0
+            ? `Hi ${newReceipt.customer}, DukaanTrack bill Rs.${totals.sellingTotal}. Paid Rs.${paidNow}, Udhaar Due: Rs.${balanceDue}${
+                Number(udhaarInterestRate) > 0
+                  ? ` (${udhaarInterestRate}%/${udhaarInterestType})`
+                  : ""
+              }. Reminder: ${udhaarReminderDate}.`
+            : `Hi ${newReceipt.customer}, thank you for shopping at DukaanTrack! Paid Rs.${totals.sellingTotal} via ${modeUsed}. Invoice: ${newReceipt.id}.`;
+
+        axios
+          .post(
+            `${PAYMENT_API_BASE}/api/send-udhaar-sms`,
+            { to: cleanPhone, message: smsText },
+            { headers: { Authorization: `Bearer ${userToken}` } }
+          )
+          .then(() => toast.info(`SMS sent to ${cleanPhone}`))
+          .catch(() => {});
+      }
 
       toast.success(
         `Payment complete! Stock deducted for ${cart.length} product(s).`
@@ -251,11 +357,19 @@ const Billing = () => {
       setCart([]);
       setCustomerName("");
       setCustomerPhone("");
+      setUdhaarPaid("");
+      setUdhaarPayVia("Cash");
+      setUdhaarInterestRate("0");
+      setUdhaarInterestType("monthly");
       setStep(3);
       await fetchInventory();
     } catch (err) {
       console.error("Billing error:", err);
-      toast.error("Failed to complete billing. Please try again.");
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Failed to complete billing. Please try again.";
+      toast.error(msg);
     } finally {
       setProcessing(false);
     }
@@ -283,26 +397,48 @@ const Billing = () => {
       toast.warning("Enter customer name (min 2 chars) for Udhaar");
       return;
     }
+    const udhaarPaidVal = Number(udhaarPaid || 0);
+    if (paymentMode === "Udhaar") {
+      if (udhaarPaidVal < 0 || udhaarPaidVal > totals.sellingTotal) {
+        toast.warning(`Paid amount must be between ₹0 and ₹${totals.sellingTotal}`);
+        return;
+      }
+      if (!udhaarReminderDate) {
+        toast.warning("Please select a reminder date for Udhaar");
+        return;
+      }
+    }
 
-    if (paymentMode === "UPI / Card") {
+    const shouldOpenRazorpay =
+      paymentMode === "UPI / Card" ||
+      (paymentMode === "Udhaar" && udhaarPaidVal > 0 && udhaarPayVia === "UPI / Card");
+
+    if (shouldOpenRazorpay) {
       if (!window.Razorpay) {
         toast.error("Razorpay checkout is not loaded");
         return;
       }
+      const gatewayAmount =
+        paymentMode === "Udhaar" ? udhaarPaidVal : totals.sellingTotal;
       setProcessing(true);
       try {
         const { data } = await axios.post(`${PAYMENT_API_BASE}/api/create-order`, {
-          amount: totals.sellingTotal,
+          amount: gatewayAmount,
         });
         const options = {
           key: import.meta.env.VITE_RAZORPAY_KEY_ID,
           amount: data.amount,
           currency: data.currency,
           name: "DukaanTrack Mart",
-          description: `Customer Bill (${totals.totalUnits} items)`,
+          description:
+            paymentMode === "Udhaar"
+              ? `Advance Payment ₹${gatewayAmount} (Udhaar Bill)`
+              : `Customer Bill (${totals.totalUnits} items)`,
           order_id: data.id,
           handler: async () => {
-            await finalizeSale("UPI / Card");
+            await finalizeSale(
+              paymentMode === "Udhaar" ? "Udhaar" : "UPI / Card"
+            );
           },
           prefill: {
             name: customerName.trim() || "Walk-in Customer",
@@ -329,6 +465,28 @@ const Billing = () => {
     setStep(1);
   };
 
+  const handleBluetoothPrint = async () => {
+    if (!receipt) return;
+    try {
+      await printViaBluetooth({
+        title: "DukaanTrack Invoice",
+        invoiceId: receipt.id,
+        date: receipt.date,
+        customer: receipt.customer,
+        paymentMode: receipt.paymentMode,
+        items: receipt.items,
+        total: receipt.sellingTotal,
+      });
+      toast.success("Invoice sent to Bluetooth printer!");
+    } catch (err) {
+      if (err?.name === "NotFoundError") {
+        toast.info("Bluetooth printer selection cancelled");
+      } else {
+        toast.error(err?.message || "Failed to connect to Bluetooth printer");
+      }
+    }
+  };
+
   return (
     <div className="bg-gray-50/70 min-h-screen">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-10">
@@ -344,9 +502,19 @@ const Billing = () => {
                 Add to Cart → Payment → Printer &amp; Bluetooth
               </p>
             </div>
-            <span className="self-start sm:self-auto text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-600">
-              {products.length} store items loaded
-            </span>
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setShowHistory(true)}
+                className="text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-gray-200 text-blue-700 hover:bg-blue-50 flex items-center gap-1.5 shadow-sm transition"
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Bill History ({billHistory.length})</span>
+              </button>
+              <span className="text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-gray-200 text-gray-600">
+                {products.length} items
+              </span>
+            </div>
           </div>
 
           <nav
@@ -514,7 +682,7 @@ const Billing = () => {
           {/* Right: 3-Step POS Panel */}
           <aside
             aria-label="Checkout panel"
-            className="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 lg:sticky lg:top-20"
+            className="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
           >
             {/* STEP 1: ADD TO CART */}
             {step === 1 && (
@@ -671,6 +839,98 @@ const Billing = () => {
                       ))}
                     </div>
                   </div>
+
+                  {paymentMode === "Udhaar" && (
+                    <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2.5">
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          Amount Paid Now (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max={totals.sellingTotal}
+                          value={udhaarPaid}
+                          onChange={(e) => setUdhaarPaid(e.target.value)}
+                          placeholder={`0 to ${totals.sellingTotal}`}
+                          className="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        />
+                      </div>
+                      {Number(udhaarPaid || 0) > 0 && (
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                            Pay ₹{Math.min(Number(udhaarPaid || 0), totals.sellingTotal)} Now Via
+                          </label>
+                          <div className="grid grid-cols-2 gap-2">
+                            {["Cash", "UPI / Card"].map((via) => (
+                              <button
+                                type="button"
+                                key={via}
+                                onClick={() => setUdhaarPayVia(via)}
+                                className={`py-1.5 px-2 rounded-xl text-xs font-semibold border transition ${
+                                  udhaarPayVia === via
+                                    ? "bg-amber-600 text-white border-amber-600"
+                                    : "bg-white text-gray-700 border-amber-300 hover:bg-amber-100/60"
+                                }`}
+                              >
+                                {via === "UPI / Card" ? "Razorpay (UPI/Card)" : "Cash"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-700 mb-1">
+                          Reminder Date
+                        </label>
+                        <input
+                          type="date"
+                          value={udhaarReminderDate}
+                          onChange={(e) => setUdhaarReminderDate(e.target.value)}
+                          className="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                            Interest (%)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.5"
+                            value={udhaarInterestRate}
+                            onChange={(e) => setUdhaarInterestRate(e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-amber-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-gray-700 mb-1">
+                            Period
+                          </label>
+                          <select
+                            value={udhaarInterestType}
+                            onChange={(e) => setUdhaarInterestType(e.target.value)}
+                            className="w-full px-2 py-2 bg-white border border-amber-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"
+                          >
+                            <option value="daily">Daily</option>
+                            <option value="monthly">Monthly</option>
+                            <option value="yearly">Yearly</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div className="pt-1 border-t border-amber-200/80 text-xs space-y-1">
+                        <div className="flex justify-between text-emerald-700 font-semibold">
+                          <span>Paid Now:</span>
+                          <span>₹{Math.min(Number(udhaarPaid || 0), totals.sellingTotal)}</span>
+                        </div>
+                        <div className="flex justify-between text-rose-700 font-bold">
+                          <span>Rest / Balance Due (Udhaar):</span>
+                          <span>₹{Math.max(totals.sellingTotal - Number(udhaarPaid || 0), 0)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="mt-5 p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1 text-sm">
@@ -696,68 +956,135 @@ const Billing = () => {
                       ? "Processing..."
                       : paymentMode === "UPI / Card"
                       ? `Pay ₹${totals.sellingTotal} via Razorpay`
+                      : paymentMode === "Udhaar" &&
+                        Number(udhaarPaid || 0) > 0 &&
+                        udhaarPayVia === "UPI / Card"
+                      ? `Pay ₹${Math.min(Number(udhaarPaid || 0), totals.sellingTotal)} via Razorpay & Save Udhaar`
                       : `Confirm ${paymentMode} & Deduct Stock`}
                   </span>
                 </button>
               </>
             )}
 
-            {/* STEP 3: PRINTER & BLUETOOTH */}
+            {/* STEP 3: INVOICE, PRINTER & BLUETOOTH */}
             {step === 3 && receipt && (
               <>
-                <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                  <h2 className="text-lg font-bold text-emerald-700 flex items-center gap-2">
-                    <CheckCircle2 className="w-5 h-5" />
-                    <span>3. Print &amp; Bluetooth</span>
-                  </h2>
-                  <span className="text-xs font-mono text-gray-500">
-                    {receipt.id}
-                  </span>
-                </div>
-
-                <div className="mt-3 text-xs text-gray-600 flex justify-between">
-                  <span>
-                    Customer: <strong>{receipt.customer}</strong>
-                  </span>
-                  <span>
-                    Mode: <strong>{receipt.paymentMode}</strong>
-                  </span>
-                </div>
-
-                <div className="mt-3 max-h-52 overflow-y-auto divide-y divide-gray-100 text-sm">
-                  {receipt.items.map((item) => (
-                    <div key={item._id} className="py-2 flex justify-between">
-                      <span className="text-gray-800 truncate pr-2">
-                        {item.productname} × {item.qty}
-                      </span>
-                      <span className="font-semibold">
-                        ₹{(Number(item.productSellingPrice) || 0) * item.qty}
-                      </span>
+                <div className="printable-invoice">
+                  <div className="flex items-center justify-between pb-3 border-b border-gray-200">
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 no-print" />
+                        <span>DukaanTrack Tax Invoice</span>
+                      </h2>
+                      <p className="text-xs text-gray-500 mt-0.5">{receipt.date}</p>
                     </div>
-                  ))}
+                    <span className="text-xs font-mono font-bold text-gray-700 bg-gray-100 px-2 py-1 rounded">
+                      {receipt.id}
+                    </span>
+                  </div>
+
+                  <div className="mt-3 p-3 rounded-xl bg-gray-50 border border-gray-200/80 text-xs text-gray-600 space-y-1">
+                    <div className="flex justify-between">
+                      <span>Customer:</span>
+                      <strong className="text-gray-900">{receipt.customer}</strong>
+                    </div>
+                    {receipt.phone && (
+                      <div className="flex justify-between">
+                        <span>Mobile:</span>
+                        <strong className="text-gray-900">{receipt.phone}</strong>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span>Payment Mode:</span>
+                      <strong className="text-gray-900">{receipt.paymentMode}</strong>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 max-h-52 overflow-y-auto invoice-scroll">
+                    <table className="w-full text-xs sm:text-sm border-collapse">
+                      <thead>
+                        <tr className="border-b border-gray-200 text-gray-500 text-left">
+                          <th className="py-1.5 font-semibold">Item</th>
+                          <th className="py-1.5 font-semibold text-center">Qty</th>
+                          <th className="py-1.5 font-semibold text-right">Rate</th>
+                          <th className="py-1.5 font-semibold text-right">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {receipt.items.map((item) => {
+                          const rate = Number(item.productSellingPrice) || 0;
+                          return (
+                            <tr key={item._id}>
+                              <td className="py-2 pr-2 text-gray-800 font-medium">
+                                {item.productname}
+                              </td>
+                              <td className="py-2 text-center text-gray-700">
+                                {item.qty}
+                              </td>
+                              <td className="py-2 text-right text-gray-600">
+                                ₹{rate}
+                              </td>
+                              <td className="py-2 text-right font-semibold text-gray-900">
+                                ₹{rate * item.qty}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="mt-3 pt-3 border-t border-gray-200 space-y-1">
+                    <div className="flex justify-between text-xs text-gray-600">
+                      <span>Total Items</span>
+                      <span>{receipt.totalUnits}</span>
+                    </div>
+                    {receipt.savings > 0 && (
+                      <div className="flex justify-between text-xs text-emerald-600 font-semibold">
+                        <span>You Saved (MRP Discount)</span>
+                        <span>₹{receipt.savings}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between font-extrabold text-base text-gray-900 pt-1">
+                      <span>Grand Total</span>
+                      <span>₹{receipt.sellingTotal}</span>
+                    </div>
+                    <div className="flex justify-between text-xs text-emerald-700 font-semibold">
+                      <span>Amount Paid</span>
+                      <span>₹{receipt.paidAmount ?? receipt.sellingTotal}</span>
+                    </div>
+                    {(receipt.remainingAmount ?? 0) > 0 && (
+                      <div className="flex justify-between text-xs text-rose-600 font-bold">
+                        <span>Balance / Rest Due (Udhaar)</span>
+                        <span>₹{receipt.remainingAmount}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div className="mt-3 pt-3 border-t border-gray-200 flex justify-between font-extrabold text-base text-gray-900">
-                  <span>Paid Total</span>
-                  <span>₹{receipt.sellingTotal}</span>
-                </div>
-
-                <div className="mt-4 space-y-2.5">
+                <div className="mt-4 space-y-2 no-print">
                   <button
                     type="button"
                     onClick={() => window.print()}
                     className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center justify-center gap-2"
                   >
                     <Printer className="w-4 h-4" />
-                    <span>Print Receipt</span>
+                    <span>Print Invoice</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleBluetoothPrint}
+                    className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2"
+                  >
+                    <Bluetooth className="w-4 h-4" />
+                    <span>Connect &amp; Print Bluetooth</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate("/bluetoothprinter")}
-                    className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2"
+                    className="w-full py-2 px-4 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs"
                   >
-                    <Bluetooth className="w-4 h-4" />
-                    <span>Print via Bluetooth Printer</span>
+                    Open Bluetooth Printer Settings
                   </button>
                   <button
                     type="button"
@@ -772,6 +1099,75 @@ const Billing = () => {
           </aside>
         </div>
       </div>
+
+      {/* Past Bills / Invoice History Modal */}
+      {showHistory && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in"
+          onClick={() => setShowHistory(false)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <article
+            className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl p-5 sm:p-6 animate-modal-pop"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-gray-200">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <History className="w-5 h-5 text-blue-600" />
+                <span>Past Customer Bills</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowHistory(false)}
+                className="text-gray-400 hover:text-gray-600 p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="mt-4 max-h-96 overflow-y-auto divide-y divide-gray-100">
+              {billHistory.length === 0 ? (
+                <p className="py-10 text-center text-sm text-gray-400">
+                  No past bills recorded yet.
+                </p>
+              ) : (
+                billHistory.map((b, idx) => (
+                  <div
+                    key={`${b.id}-${idx}`}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-gray-900">
+                        {b.id} • {b.customer}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {b.date} • {b.paymentMode} • {b.totalUnits || b.items?.length || 0} items
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-extrabold text-emerald-700 text-sm">
+                        ₹{b.sellingTotal}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReceipt(b);
+                          setStep(3);
+                          setShowHistory(false);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold"
+                      >
+                        View &amp; Print
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </article>
+        </div>
+      )}
     </div>
   );
 };

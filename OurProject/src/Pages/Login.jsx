@@ -121,6 +121,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
+import { useNotification } from "../Context/NotificationContext";
 
 // ================= AXIOS INSTANCE =================
 const api = axios.create({
@@ -131,19 +132,9 @@ const api = axios.create({
   },
 });
 
-// ================= TOAST =================
-const Toast = ({ message, type }) => (
-  <div
-    className={`fixed top-5 right-5 px-4 py-2 rounded shadow-lg text-white ${
-      type === "success" ? "bg-green-500" : "bg-red-500"
-    }`}
-  >
-    {message}
-  </div>
-);
-
 const Login = () => {
   const navigate = useNavigate();
+  const { toast } = useNotification();
 
   const [loginDetails, setLoginDetails] = useState({
     name: "",
@@ -151,23 +142,17 @@ const Login = () => {
   });
 
   const [loading, setLoading] = useState(false);
-  const [toast, setToast] = useState(null);
 
   // ================= PRE-WARM BACKEND =================
   useEffect(() => {
     api.get("/").catch(() => {}); // wake Render server
   }, []);
 
-  const showToast = (message, type = "error") => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
-
   const handleLogin = async (e) => {
     e.preventDefault();
 
-    if (!loginDetails.name || !loginDetails.password) {
-      showToast("Please enter both username and password");
+    if (!loginDetails.name.trim() || !loginDetails.password) {
+      toast.warning("Please enter both username and password");
       return;
     }
 
@@ -185,17 +170,17 @@ const Login = () => {
           JSON.stringify({ token, name, mobileNum })
         );
 
-        showToast("Login successful!", "success");
+        toast.success(`Welcome back, ${name}! Login successful.`);
 
-        setTimeout(() => navigate("/about"), 1000);
+        navigate("/about");
       }
     } catch (error) {
       if (error.response?.data?.message) {
-        showToast(error.response.data.message);
+        toast.error(error.response.data.message);
       } else if (error.code === "ECONNABORTED") {
-        showToast("Server is waking up. Please try again.");
+        toast.warning("Server is waking up. Please try again.");
       } else {
-        showToast("Network error. Please try again.");
+        toast.error("Network error. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -203,8 +188,7 @@ const Login = () => {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-100 px-4 mt-20">
-      {toast && <Toast message={toast.message} type={toast.type} />}
+    <div className="flex items-center justify-center min-h-[calc(100vh-10rem)] lg:min-h-[calc(100vh-6rem)] bg-gray-100 px-4">
 
       <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
         <h2 className="text-2xl font-bold text-center mb-6">Login</h2>

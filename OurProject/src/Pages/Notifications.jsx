@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import LowStocks from "./LowStocks";
+import { getProductImage } from "../data/dailyGroceries100";
+import noImage from "../assets/noImage.jpg";
 
 const Notifications = () => {
   const [allData, setAllData] = useState([]);
@@ -67,11 +69,12 @@ const Notifications = () => {
   }
 
   return (
-    <div className="mt-20 px-4 mb-20">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-8">
       <LowStocks items={lowStocks} />
 
-      <h1 className="text-2xl font-bold mb-6">Expiry Alerts (Next 7 Days)</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <section aria-label="Expiry alerts">
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-6">Expiry Alerts (Next 7 Days)</h1>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {allData.length === 0 ? (
           <p className="text-gray-500">No products expiring in the next 7 days.</p>
         ) : (
@@ -83,11 +86,12 @@ const Notifications = () => {
                   className="bg-white rounded-xl shadow-md overflow-hidden border border-gray-200 hover:shadow-lg transition"
                 >
                   <img
-                    src={
-                      x.base64 ||
-                      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAACUCAMAAABC4vDmAAA..."
-                    }
+                    src={getProductImage(x.productname, x.productCategory, x.base64) || noImage}
                     alt={x.productname}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = noImage;
+                    }}
                     className="w-full h-48 object-cover"
                   />
                   <div className="p-4">
@@ -116,7 +120,8 @@ const Notifications = () => {
             }
           })
         )}
-      </div>
+        </div>
+      </section>
     </div>
   );
 };

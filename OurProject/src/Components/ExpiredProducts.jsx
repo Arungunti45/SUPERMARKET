@@ -97,7 +97,7 @@ const ExpiredProducts = () => {
           <p className="text-2xl font-bold text-yellow-600">₹{sellingLoss}</p>
         </div>
         <div className="bg-white shadow p-4 rounded-xl text-center">
-          <h2 className="text-lg font-semibold">Amount-Spent</h2>
+          <h2 className="text-lg font-semibold">Amount-Spent</h2>j
           <p className="text-2xl font-bold text-purple-600">₹{actualLoss}</p>
         </div>
       </div>

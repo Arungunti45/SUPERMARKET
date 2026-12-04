@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { Crown, PartyPopper, Sparkles, X } from "lucide-react";
 import { useNotification } from "../Context/NotificationContext";
+import { LOCAL_API_URL } from "../config";
 
 const CELEBRATION_ITEMS = [
   { symbol: "🎉", left: "10%", delay: "0s" },
@@ -32,6 +34,20 @@ const UserProfile = () => {
     }
     const subData = JSON.parse(localStorage.getItem("paymentDetails") || "null");
     setSubscription(subData);
+
+    if (dataFromLs?.token) {
+      axios
+        .get(`${LOCAL_API_URL}/api/subscription`, {
+          headers: { Authorization: `Bearer ${dataFromLs.token}` },
+        })
+        .then((res) => {
+          if (res.data?.planName) {
+            localStorage.setItem("paymentDetails", JSON.stringify(res.data));
+            setSubscription(res.data);
+          }
+        })
+        .catch(() => {});
+    }
   }, []);
 
   const handleSubscriptionClick = () => {
@@ -61,8 +77,10 @@ const UserProfile = () => {
       toast.warning("Mobile number must be 10 digits");
       return;
     }
-    setUser(formData);
-    localStorage.setItem("userToken", JSON.stringify(formData));
+    const existing = JSON.parse(localStorage.getItem("userToken") || "{}");
+    const updatedUser = { ...existing, ...formData };
+    setUser(updatedUser);
+    localStorage.setItem("userToken", JSON.stringify(updatedUser));
     setEditMode(false);
     toast.success("Profile updated!");
   };

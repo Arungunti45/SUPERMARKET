@@ -21,20 +21,30 @@ const todosSchema = new mongoose.Schema({
 const kathasData = new mongoose.Schema({
 
    customerName: String,
+    customerPhone: String,
     items: String,
     totalMoney: Number,
     moneyGiven: Number,
+    interestRate: { type: Number, default: 0 },
+    interestType: { type: String, default: "monthly" },
     remainderDate: String,
     uploadedBy:String,
-    paymentStatus:String
+    paymentStatus:String,
+    createdAt: { type: Date, default: Date.now }
 
 });
 const users=new mongoose.Schema({
 
   name:String,
   password:String,
-  number:String
-  
+  number:String,
+  subscription:{
+    planName:String,
+    amount:Number,
+    paymentId:String,
+    invoiceId:String,
+    activatedAt:Date
+  }
 
 })
 const printDetails=new mongoose.Schema({
@@ -66,7 +76,21 @@ const additionaldata=new mongoose.Schema({
   productDetails:Array,
   uploadedBy:String
 })
+const invoiceSchema=new mongoose.Schema({
+  invoiceId:String,
+  customer:String,
+  phone:String,
+  paymentMode:String,
+  items:Array,
+  sellingTotal:Number,
+  mrpTotal:Number,
+  savings:Number,
+  totalUnits:Number,
+  uploadedBy:String,
+  createdAt:{type:Date,default:Date.now}
+})
 
+const invoiceModel=mongoose.model("invoiceData",invoiceSchema)
 const additionalModel=mongoose.model("additionalData",additionaldata)
 
 // const anotherModel=mongoose.model("anotherData",anotherData)
@@ -76,6 +100,6 @@ const printModel= mongoose.model("printDetail",printDetails)
 const todosModel=mongoose.model("todo",todosSchema)
 const userModel=mongoose.model("usersData",users)
 const kathasModel=mongoose.model("kathasData",kathasData)
-module.exports={todosModel,userModel,kathasModel,printModel,storeModel,storePrintModel,additionalModel}
+module.exports={todosModel,userModel,kathasModel,printModel,storeModel,storePrintModel,additionalModel,invoiceModel}
 
  

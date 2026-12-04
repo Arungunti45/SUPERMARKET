@@ -89,4 +89,33 @@
   animation: float-bounce 1.8s ease-in-out infinite;
 }
 
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .printable-invoice,
+  .printable-invoice * {
+    visibility: visible !important;
+  }
+  .printable-invoice {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 24px !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+  .printable-invoice .invoice-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
 

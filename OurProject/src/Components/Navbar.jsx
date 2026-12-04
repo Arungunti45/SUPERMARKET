@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import axios from "axios";
 import {
   FaUserCircle,
   FaBell,
@@ -28,6 +30,33 @@ export default function NavbarLayout() {
   const tokenFromLs = JSON.parse(localStorage.getItem("userToken"));
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [alertCount, setAlertCount] = useState(0);
+
+  useEffect(() => {
+    const token = tokenFromLs?.token;
+    if (!token) {
+      setAlertCount(0);
+      return;
+    }
+    axios
+      .get("https://mymern-e51y.onrender.com/api/getAll", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        const today = new Date();
+        const count = list.filter((item) => {
+          const lowStock = Number(item.productQuantity) <= 10;
+          const daysLeft = Math.floor(
+            (new Date(item.ProductExpiry) - today) / (1000 * 60 * 60 * 24)
+          );
+          const expiringSoon = daysLeft >= 0 && daysLeft <= 7;
+          return lowStock || expiringSoon;
+        }).length;
+        setAlertCount(count);
+      })
+      .catch(() => {});
+  }, [pathname, tokenFromLs?.token]);
 
   const isActive = (path) => pathname.toLowerCase() === path.toLowerCase();
 
@@ -55,11 +84,16 @@ export default function NavbarLayout() {
                 type="button"
                 onClick={() => navigate("/notifications")}
                 aria-label="Notifications"
-                className={`p-1.5 rounded-full transition ${
+                className={`relative p-1.5 rounded-full transition ${
                   isActive("/notifications") ? "bg-blue-50 text-blue-600" : "text-blue-500 hover:bg-gray-100"
                 }`}
               >
                 <FaBell className="text-xl" />
+                {alertCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {alertCount > 99 ? "99+" : alertCount}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -87,9 +121,9 @@ export default function NavbarLayout() {
       {/* Main Navbar (Laptop & Desktop >= 1024px) */}
       <nav
         aria-label="Main navigation"
-        className="hidden lg:flex items-center bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm px-6 h-16 fixed top-0 left-0 w-full z-40"
+        className="hidden lg:flex items-center bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm px-6 xl:px-10 h-16 fixed top-0 left-0 w-full z-40"
       >
-        <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-6">
+        <div className="w-full flex items-center justify-between gap-6">
           <Link
             to="/"
             className="inline-flex items-center gap-2.5 text-xl font-bold text-gray-900 whitespace-nowrap no-underline shrink-0"
@@ -112,6 +146,11 @@ export default function NavbarLayout() {
                     }`}
                   >
                     {tab.label}
+                    {tab.to === "/notifications" && alertCount > 0 && (
+                      <span className="ml-1 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none">
+                        {alertCount > 99 ? "99+" : alertCount}
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))

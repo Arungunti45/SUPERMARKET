@@ -7,6 +7,7 @@ const {
   storeModel,
   storePrintModel,
   additionalModel,
+  invoiceModel,
 } = require("../models/TodoModels.js");
 const Razorpay = require("razorpay");
 // const escpos = require('escpos');
@@ -34,15 +35,32 @@ const deleteKhatas = async (req, res) => {
 };
 const updateKhatas = async (req, res) => {
   const id = req.params.id;
-
-  console.log(id, "params");
-
-  const { money } = req.body;
+  const { money, partialAmount } = req.body;
   try {
     const data = await kathasModel.findById(id);
-    console.log(data);
+    if (!data) {
+      return res.status(404).json({ message: "Khata record not found" });
+    }
+
+    if (partialAmount !== undefined) {
+      const addAmount = Number(partialAmount);
+      if (isNaN(addAmount) || addAmount <= 0) {
+        return res.status(400).json({ message: "Partial amount must be greater than 0" });
+      }
+      const nextGiven = Math.min(Number(data.moneyGiven || 0) + addAmount, Number(data.totalMoney || 0));
+      const isCleared = nextGiven >= Number(data.totalMoney || 0);
+      const updated = await kathasModel.findByIdAndUpdate(
+        id,
+        {
+          moneyGiven: nextGiven,
+          paymentStatus: isCleared ? "cleared" : "pending",
+        },
+        { new: true }
+      );
+      return res.json(updated);
+    }
+
     const updatedStatus = "cleared";
-    const completedMoney = money;
     const updatedProduct = await kathasModel.findByIdAndUpdate(
       id,
       {
@@ -53,7 +71,7 @@ const updateKhatas = async (req, res) => {
     );
     res.json(updatedProduct);
   } catch (error) {
-    res.json(error);
+    res.status(500).json(error);
   }
 };
 const addKhatas = async (req, res) => {
@@ -575,4 +593,109 @@ module.exports = {
   postAdditionalData,
   updateExpiredItems,
   deletestorebillItems,
+  saveInvoice: async (req, res) => {
+    try {
+      const doc = new invoiceModel({
+        uploadedBy: req.userId,
+        ...req.body,
+      });
+      const saved = await doc.save();
+      res.status(201).json(saved);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to save invoice", error });
+    }
+  },
+  getInvoices: async (req, res) => {
+    try {
+      const list = await invoiceModel
+        .find({ uploadedBy: req.userId })
+        .sort({ createdAt: -1 })
+        .limit(100);
+      res.status(200).json(list);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch invoices", error });
+    }
+  },
+  updateSubscription: async (req, res) => {
+    try {
+      const { planName, amount, paymentId, invoiceId } = req.body;
+      const updated = await userModel.findByIdAndUpdate(
+        req.userId,
+        {
+          subscription: {
+            planName,
+            amount,
+            paymentId,
+            invoiceId,
+            activatedAt: new Date(),
+          },
+        },
+        { new: true }
+      );
+      res.status(200).json(updated?.subscription || null);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update subscription", error });
+    }
+  },
+  getSubscription: async (req, res) => {
+    try {
+      const user = await userModel.findById(req.userId).select("subscription");
+      res.status(200).json(user?.subscription || null);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch subscription", error });
+    }
+  },
+  sendUdhaarSms: async (req, res) => {
+    try {
+      const { to, message } = req.body;
+      if (!to || !message) {
+        return res.status(400).json({ message: "Phone number and message are required" });
+      }
+      const sid = process.env.TWILIO_ACCOUNT_SID;
+      const token = process.env.TWILIO_AUTH_TOKEN;
+      const from = process.env.TWILIO_PHONE_NUMBER;
+      if (!sid || !token || !from) {
+        return res.status(500).json({ message: "Twilio credentials are not configured in .env" });
+      }
+
+      const cleaned = String(to).trim().replace(/[\s-]/g, "");
+      const formattedTo = cleaned.startsWith("+")
+        ? cleaned
+        : cleaned.length === 10
+        ? `+91${cleaned}`
+        : `+${cleaned}`;
+
+      const body = new URLSearchParams({
+        To: formattedTo,
+        From: from,
+        Body: message,
+      });
+
+      const authHeader = Buffer.from(`${sid}:${token}`).toString("base64");
+      const twilioRes = await fetch(
+        `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Basic ${authHeader}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: body.toString(),
+        }
+      );
+
+      const data = await twilioRes.json();
+      if (!twilioRes.ok) {
+        return res.status(twilioRes.status).json({
+          message: data?.message || "Twilio failed to send SMS",
+          code: data?.code,
+        });
+      }
+
+      res.status(200).json({ sid: data.sid, status: data.status, to: formattedTo });
+    } catch (error) {
+      console.error("Twilio SMS error:", error);
+      res.status(500).json({ message: "Failed to send SMS", error: error.message });
+    }
+  },
 };

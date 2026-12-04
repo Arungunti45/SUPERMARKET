@@ -7,7 +7,7 @@ const UdhaarForm = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="p-6 mb-20">
+    <section aria-label="Udhaar management" className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-8">
       <h1 className="text-2xl font-bold text-center mb-6">📒 Udhaar Management</h1>
 
       {/* Action Buttons */}
@@ -52,7 +52,7 @@ const UdhaarForm = () => {
           </p>
         </div>
       </div>
-    </div>
+    </section>
   );
 };
 

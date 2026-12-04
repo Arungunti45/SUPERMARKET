@@ -37,7 +37,7 @@
 
 
 //     return (
-//         <div className="flex justify-center items-center min-h-screen bg-gray-100 px-4">
+//         <div className="flex justify-center items-center min-h-[calc(100vh-10rem)] lg:min-h-[calc(100vh-6rem)] bg-gray-100 px-4">
 //             <form
 //                 onSubmit={handleSignup}
 //                 className="w-full max-w-md bg-white shadow-lg rounded-lg p-6 space-y-4"
@@ -143,7 +143,7 @@ const Signup = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen bg-gray-100 px-4">
+    <div className="flex justify-center items-center min-h-[calc(100vh-10rem)] lg:min-h-[calc(100vh-6rem)] bg-gray-100 px-4">
       <form
         onSubmit={handleSignup}
         className="w-full max-w-md bg-white shadow-lg rounded-lg p-6 space-y-4"

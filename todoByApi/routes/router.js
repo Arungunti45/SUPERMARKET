@@ -11,7 +11,12 @@ const {getAllProducts,getOne,addProducts,updateTodos,deletetodos,updateDecrease,
     removeItem,
     postAdditionalData,
     updateExpiredItems,
-    deletestorebillItems}=require("../controllers/todoControl.js")
+    deletestorebillItems,
+    saveInvoice,
+    getInvoices,
+    updateSubscription,
+    getSubscription,
+    sendUdhaarSms}=require("../controllers/todoControl.js")
     
 
 
@@ -164,6 +169,12 @@ router.put("/api/update/:id", updateTodos)
 
 router.put("/api/expiryItems",expiryDateHandler)
 router.put("/api/updateItems",updateExpiredItems)
+
+router.post("/api/invoices", VerifyToken, saveInvoice)
+router.get("/api/invoices", VerifyToken, getInvoices)
+router.put("/api/subscription", VerifyToken, updateSubscription)
+router.get("/api/subscription", VerifyToken, getSubscription)
+router.post("/api/send-udhaar-sms", VerifyToken, sendUdhaarSms)
 
 
 

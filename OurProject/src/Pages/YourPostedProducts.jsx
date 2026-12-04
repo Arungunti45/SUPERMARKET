@@ -218,8 +218,9 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
   let owner, stored;
 
   return (
-    <div className="p-4 bg-gray-100 min-h-screen mb-20">
-      <h1 className="text-2xl font-bold mb-4">Your Posted Products</h1>
+    <div className="bg-gray-100 min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-8">
+        <h1 className="text-2xl font-bold mb-4">Your Posted Products</h1>
 
       {alldata.map((store) => (
         <div key={store._id} className="mb-6">
@@ -235,7 +236,7 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
             JSON.stringify({ owner, store: stored })
           )}
 
-          <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {store.Products.map((prod, index) => (
               <div
                 key={index}
@@ -305,6 +306,7 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
         >
           🖨️ Print Bill
         </button>
+      </div>
       </div>
     </div>
   );

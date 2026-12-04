@@ -1,10 +1,16 @@
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { Bluetooth, CheckCircle2, Printer } from "lucide-react";
 import { useNotification } from "../Context/NotificationContext";
+import { printViaBluetooth } from "../utils/bluetoothPrint";
+import { LOCAL_API_URL } from "../config";
 
 const PaymentComponent = () => {
     const { toast } = useNotification();
+    const [subscribed, setSubscribed] = useState(() =>
+        JSON.parse(localStorage.getItem("paymentDetails") || "null")
+    );
 
     const handlePayment = async (planName, amountInRupees) => {
         try {
@@ -26,8 +32,23 @@ const PaymentComponent = () => {
                 description: `Subscription Plan: ${planName}`,
                 order_id: data.id,
                 handler: function (response) {
+                    const details = {
+                        invoiceId: `INV-${Date.now().toString().slice(-6)}`,
+                        paymentId: response.razorpay_payment_id,
+                        planName,
+                        amount: amountInRupees,
+                        date: new Date().toLocaleString(),
+                    };
+                    localStorage.setItem("paymentDetails", JSON.stringify(details));
+                    setSubscribed(details);
+                    if (userProfile?.token) {
+                        axios
+                            .put(`${LOCAL_API_URL}/api/subscription`, details, {
+                                headers: { Authorization: `Bearer ${userProfile.token}` },
+                            })
+                            .catch(() => {});
+                    }
                     toast.success(`Payment successful for ${planName}!`);
-                    localStorage.setItem("paymentDetails",JSON.stringify({paymentId:response.razorpay_payment_id,planName:planName}))
                 },
                 prefill: {
                     name: "John Doe",
@@ -45,8 +66,50 @@ const PaymentComponent = () => {
         }
     };
 
-    const subscribed=JSON.parse(localStorage.getItem("paymentDetails"))
-    // console.log(subscribed.paymentId);
+    const userProfile = JSON.parse(localStorage.getItem("userToken") || "null");
+
+    useEffect(() => {
+        if (!userProfile?.token) return;
+        axios
+            .get(`${LOCAL_API_URL}/api/subscription`, {
+                headers: { Authorization: `Bearer ${userProfile.token}` },
+            })
+            .then((res) => {
+                if (res.data?.planName) {
+                    localStorage.setItem("paymentDetails", JSON.stringify(res.data));
+                    setSubscribed(res.data);
+                }
+            })
+            .catch(() => {});
+    }, []);
+
+    const handleBluetoothInvoice = async () => {
+        if (!subscribed) return;
+        try {
+            await printViaBluetooth({
+                title: "DukaanTrack Subscription",
+                invoiceId: subscribed.invoiceId || "SUB-INV",
+                date: subscribed.date || new Date().toLocaleString(),
+                customer: userProfile?.name || "Store Owner",
+                paymentMode: "Razorpay",
+                items: [
+                    {
+                        name: `${subscribed.planName} Plan`,
+                        qty: 1,
+                        price: subscribed.amount || 0,
+                    },
+                ],
+                total: subscribed.amount || 0,
+            });
+            toast.success("Subscription invoice sent to Bluetooth printer!");
+        } catch (err) {
+            if (err?.name === "NotFoundError") {
+                toast.info("Bluetooth printer selection cancelled");
+            } else {
+                toast.error(err?.message || "Failed to connect to Bluetooth printer");
+            }
+        }
+    };
     
     return (
         <div className="bg-gray-50 min-h-screen p-6">
@@ -93,20 +156,61 @@ const PaymentComponent = () => {
                         </button>
                     </div>
                 ))}
-            </div>:<div>
+            </div> : (
+                <article className="printable-invoice max-w-md mx-auto bg-white rounded-2xl border border-emerald-200 shadow-lg p-6">
+                    <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+                        <h2 className="text-lg font-bold text-emerald-700 flex items-center gap-2">
+                            <CheckCircle2 className="w-5 h-5 no-print" />
+                            <span>Subscription Invoice</span>
+                        </h2>
+                        <span className="text-xs font-mono text-gray-500">
+                            {subscribed.invoiceId || "ACTIVE"}
+                        </span>
+                    </div>
 
-                <h1 className="text-center font-bold">
-                    You Took {subscribed.planName}  plan Enjoy Your Services 
+                    <div className="mt-4 space-y-2 text-sm text-gray-700">
+                        <div className="flex justify-between">
+                            <span className="text-gray-500">Subscriber</span>
+                            <span className="font-semibold">{userProfile?.name || "Store Owner"}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-gray-500">Plan</span>
+                            <span className="font-semibold text-indigo-700">{subscribed.planName}</span>
+                        </div>
+                        {subscribed.amount && (
+                            <div className="flex justify-between">
+                                <span className="text-gray-500">Amount Paid</span>
+                                <span className="font-bold text-gray-900">₹{subscribed.amount}</span>
+                            </div>
+                        )}
+                        {subscribed.date && (
+                            <div className="flex justify-between">
+                                <span className="text-gray-500">Date</span>
+                                <span>{subscribed.date}</span>
+                            </div>
+                        )}
+                    </div>
 
-
-                </h1>
-
-
-
-
-                
-                
-                </div>}
+                    <div className="mt-6 flex flex-col sm:flex-row gap-3 no-print">
+                        <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center justify-center gap-2"
+                        >
+                            <Printer className="w-4 h-4" />
+                            <span>Print Invoice</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleBluetoothInvoice}
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2"
+                        >
+                            <Bluetooth className="w-4 h-4" />
+                            <span>Bluetooth Print</span>
+                        </button>
+                    </div>
+                </article>
+            )}
             
         </div>
     );

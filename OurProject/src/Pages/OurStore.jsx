@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import ExpiredProducts from "../Components/ExpiredProducts";
+import { getProductImage } from "../data/dailyGroceries100";
+import noImage from "../assets/noImage.jpg";
 import {
   BarChart,
   Bar,
@@ -72,7 +74,7 @@ const OurStore = () => {
   ];
 
   return (
-    <div className="p-4 md:p-8 mb-18">
+    <section aria-label="Store summary" className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-8">
       <h1 className="text-2xl font-bold mb-6">📦 Our Store Summary</h1>
 
       {/* Summary Cards */}
@@ -138,17 +140,22 @@ const OurStore = () => {
       <ExpiredProducts></ExpiredProducts>
 
       {/* Products */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {MoreData.length > 0 ? (
           MoreData.map((item) => (
-            <div
+            <article
               key={item._id}
               className="bg-white shadow rounded-xl p-4 flex flex-col items-center text-center"
             >
               <img
-                src={item.base64}
+                src={getProductImage(item.productname, item.productCategory, item.base64) || noImage}
                 alt={item.productname}
-                className="w-32 h-32 object-cover rounded-lg mb-4"
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = noImage;
+                }}
+                className="w-32 h-32 object-cover rounded-lg mb-4 bg-gray-100"
               />
               <h3 className="text-lg font-bold">{item.productname}</h3>
               <p className="text-gray-500">Qty: {item.productQuantity}</p>
@@ -160,7 +167,7 @@ const OurStore = () => {
                 Generating Revenue: ₹
                 {item.productSellingPrice * item.productQuantity}
               </p>
-            </div>
+            </article>
           ))
         ) : (
           <p className="col-span-3 text-center text-gray-500">
@@ -168,7 +175,7 @@ const OurStore = () => {
           </p>
         )}
       </div>
-    </div>
+    </section>
   );
 };
 

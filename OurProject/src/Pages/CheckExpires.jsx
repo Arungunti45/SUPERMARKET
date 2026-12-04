@@ -4,6 +4,8 @@ import axios from "axios";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/solid";
 import ExpiredProducts from "../Components/ExpiredProducts";
 import { useNotification } from "../Context/NotificationContext";
+import { getProductImage } from "../data/dailyGroceries100";
+import noImage from "../assets/noImage.jpg";
 
 const CheckExpires = () => {
   const { toast, confirmDialog } = useNotification();
@@ -101,8 +103,12 @@ const CheckExpires = () => {
               }`}
             >
               <img
-                src={product.base64}
+                src={getProductImage(product.productname, product.productCategory, product.base64) || noImage}
                 alt={product.productname}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = noImage;
+                }}
                 className="w-24 h-24 object-cover rounded-md mb-3"
               />
               <h3 className="font-semibold text-lg text-center">
@@ -130,7 +136,7 @@ const CheckExpires = () => {
   );
 
   return (
-    <div className="p-6 mb-20">
+    <section aria-label="Expiry check" className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-8">
       <ProductGrid
         title="Expired Products"
         products={allData.expired}
@@ -143,7 +149,7 @@ const CheckExpires = () => {
       <ProductGrid title="Expiring Within 2 Months" products={allData.within2Months} />
 
       <ExpiredProducts />
-    </div>
+    </section>
   );
 };
 
