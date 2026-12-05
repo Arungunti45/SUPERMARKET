@@ -301,6 +301,7 @@ import { useNotification } from "../Context/NotificationContext";
 import noImage from "../assets/noImage.jpg";
 import { DAILY_GROCERIES_100, getProductImage } from "../data/dailyGroceries100";
 import api from "../api";
+import { PRODUCT_CATEGORIES } from "../data/categories";
 
 const About = () => {
   const Navigate = useNavigate();
@@ -533,16 +534,12 @@ const About = () => {
               onChange={(e) => setCategory(e.target.value)}
               className="w-full md:w-1/3 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-            <option value="All">All</option>
-            <option>Vegetables</option>
-            <option>Biscuits</option>
-            <option>Stationery</option>
-            <option>Cosmetics</option>
-            <option>Snacks & Chips</option>
-            <option>Chocolates</option>
-            <option>Bathroom Essentials</option>
-            <option>Edible Oils</option>
-            <option>Others</option>
+            <option value="All">All Categories</option>
+            {PRODUCT_CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
           </select>
 
             <input
@@ -601,23 +598,6 @@ const About = () => {
                       : ""
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={(e) => openEditModal(item, e)}
-                    aria-label={`Edit ${item.productname}`}
-                    className="absolute top-2.5 right-11 bg-blue-600 text-white w-7 h-7 flex items-center justify-center rounded-full shadow hover:bg-blue-700 transition text-xs font-bold"
-                  >
-                    ✎
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => handleDelete(item, e)}
-                    aria-label={`Delete ${item.productname}`}
-                    className="absolute top-2.5 right-2.5 bg-red-600 text-white w-7 h-7 flex items-center justify-center rounded-full shadow hover:bg-red-700 transition text-xs font-bold"
-                  >
-                    ✕
-                  </button>
-
                   <img
                     src={getProductImage(item.productname, item.productCategory, item.base64) || noImage}
                     alt={item.productname}

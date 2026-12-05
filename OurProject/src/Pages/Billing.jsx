@@ -20,6 +20,7 @@ import { getProductImage } from "../data/dailyGroceries100";
 import noImage from "../assets/noImage.jpg";
 import { printViaBluetooth } from "../utils/bluetoothPrint";
 import { API_BASE_URL } from "../config";
+import { PRODUCT_CATEGORIES } from "../data/categories";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -29,18 +30,7 @@ const api = axios.create({
 
 const PAYMENT_API_BASE = API_BASE_URL;
 
-const CATEGORIES = [
-  "All",
-  "Vegetables",
-  "Biscuits",
-  "Snacks & Chips",
-  "Chocolates",
-  "Edible Oils",
-  "Bathroom Essentials",
-  "Cosmetics",
-  "Stationery",
-  "Others",
-];
+const CATEGORIES = ["All", ...PRODUCT_CATEGORIES];
 
 const STEPS = [
   { id: 1, label: "Add to Cart", icon: ShoppingCart },

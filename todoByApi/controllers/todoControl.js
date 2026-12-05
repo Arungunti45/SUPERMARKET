@@ -111,6 +111,22 @@ const addProducts = async (req, res) => {
   console.log(req.userId, "userid");
   console.log(productname, "name");
 
+  if (!productname || String(productname).trim().length < 2) {
+    return res.status(400).json({ message: "Product name must be at least 2 characters" });
+  }
+  if (!/^[a-zA-Z][a-zA-Z0-9\s&.,'()-]*$/.test(String(productname).trim())) {
+    return res.status(400).json({ message: "Product name must start with a letter (not only numbers)" });
+  }
+  if (!productCategory) {
+    return res.status(400).json({ message: "Product category is required" });
+  }
+  if (Number(productQuantity) <= 0 || Number(productActualPrice) <= 0 || Number(productSellingPrice) <= 0) {
+    return res.status(400).json({ message: "Quantity and prices must be greater than 0" });
+  }
+  if (Number(productSellingPrice) < Number(productActualPrice)) {
+    return res.status(400).json({ message: "Selling price cannot be less than MRP / Actual price" });
+  }
+
   try {
     // const data=req.body
     // console.log(data);
@@ -593,6 +609,35 @@ module.exports = {
   postAdditionalData,
   updateExpiredItems,
   deletestorebillItems,
+  updateStoreInfo: async (req, res) => {
+    try {
+      const { storeName, storeOwner } = req.body;
+      const store = String(storeName || "").trim();
+      const owner = String(storeOwner || "").trim();
+      if (store.length < 2 || owner.length < 2) {
+        return res.status(400).json({ message: "Store Name and Owner Name must be at least 2 characters" });
+      }
+      if (!/^[a-zA-Z\s.'-]+$/.test(owner)) {
+        return res.status(400).json({ message: "Owner Name should contain only letters and spaces" });
+      }
+      const result = await storeModel.updateMany(
+        { uploadedBy: req.userId },
+        {
+          $set: {
+            storeName: String(storeName).trim(),
+            OwnerName: String(storeOwner).trim(),
+          },
+        }
+      );
+      res.status(200).json({
+        storeName: String(storeName).trim(),
+        OwnerName: String(storeOwner).trim(),
+        modifiedCount: result.modifiedCount,
+      });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update store details", error });
+    }
+  },
   updateProductDetails: async (req, res) => {
     try {
       const { id } = req.params;
@@ -607,14 +652,43 @@ module.exports = {
       } = req.body;
 
       const updateFields = {};
-      if (productname !== undefined) updateFields.productname = String(productname).trim();
+      if (productname !== undefined) {
+        const trimmedName = String(productname).trim();
+        if (trimmedName.length < 2) {
+          return res.status(400).json({ message: "Product name must be at least 2 characters" });
+        }
+        if (!/^[a-zA-Z][a-zA-Z0-9\s&.,'()-]*$/.test(trimmedName)) {
+          return res.status(400).json({ message: "Product name must start with a letter (not only numbers)" });
+        }
+        updateFields.productname = trimmedName;
+      }
       if (productCategory !== undefined) updateFields.productCategory = productCategory;
       if (productQuantity !== undefined) {
+        if (Number(productQuantity) < 0) {
+          return res.status(400).json({ message: "Quantity cannot be negative" });
+        }
         updateFields.productQuantity = Number(productQuantity);
         updateFields.inpValue = Number(productQuantity);
       }
-      if (productActualPrice !== undefined) updateFields.productActualPrice = Number(productActualPrice);
-      if (productSellingPrice !== undefined) updateFields.productSellingPrice = Number(productSellingPrice);
+      if (productActualPrice !== undefined) {
+        if (Number(productActualPrice) <= 0) {
+          return res.status(400).json({ message: "MRP / Actual price must be greater than 0" });
+        }
+        updateFields.productActualPrice = Number(productActualPrice);
+      }
+      if (productSellingPrice !== undefined) {
+        if (Number(productSellingPrice) <= 0) {
+          return res.status(400).json({ message: "Selling price must be greater than 0" });
+        }
+        updateFields.productSellingPrice = Number(productSellingPrice);
+      }
+      if (
+        updateFields.productActualPrice !== undefined &&
+        updateFields.productSellingPrice !== undefined &&
+        updateFields.productSellingPrice < updateFields.productActualPrice
+      ) {
+        return res.status(400).json({ message: "Selling price cannot be less than MRP / Actual price" });
+      }
       if (ProductExpiry !== undefined) updateFields.ProductExpiry = ProductExpiry;
       if (base64 !== undefined) updateFields.base64 = base64;
 

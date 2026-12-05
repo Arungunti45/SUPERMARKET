@@ -27,24 +27,7 @@ const features = [
 ];
 
 const LandingPage = () => {
-  const Navigate=useNavigate()
-  const handleClick=(args)=>{
-    console.log("hello world");
-    
-    if (args.title==="Post Tracking") {
-      Navigate("/hero")
-      
-    }else if(args.title==="Our Store"){
-Navigate("/ourstore")
-    }
-    else if(args.title==="Expiry Alerts"){
-Navigate("/Check-Expires")
-    }
-      else if(args.title==="My Items"){
-Navigate("/about")
-    }
-
-  }
+  const Navigate = useNavigate();
   return (
     <div className="bg-white">
       {/* Hero Section */}
@@ -86,7 +69,7 @@ Navigate("/about")
                 key={index}
                 className="bg-white p-6 rounded-xl shadow hover:shadow-lg transition"
               >
-                <div className="mb-4" onClick={()=>handleClick(feature)}>{feature.icon}</div>
+                <div className="mb-4">{feature.icon}</div>
                 <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
                 <p className="text-gray-600">{feature.description}</p>
               </article>
@@ -94,11 +77,6 @@ Navigate("/about")
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-indigo-600 text-white py-6 mb-15 text-center">
-        <p>© {new Date().getFullYear()} DukaanTrack. All rights reserved.</p>
-      </footer>
     </div>
   );
 };

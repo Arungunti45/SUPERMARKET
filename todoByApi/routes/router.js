@@ -13,6 +13,7 @@ const {getAllProducts,getOne,addProducts,updateTodos,deletetodos,updateDecrease,
     updateExpiredItems,
     deletestorebillItems,
     updateProductDetails,
+    updateStoreInfo,
     saveInvoice,
     getInvoices,
     updateSubscription,
@@ -60,6 +61,7 @@ router.delete("/api/deletestorebillprint",VerifyToken,deletestorebillprint)
 router.delete("/api/deletebillitems",VerifyToken,deletestorebillItems)
 
 router.post("/api/poststoredata",VerifyToken,postStoreData)
+router.put("/api/updatestore", VerifyToken, updateStoreInfo)
 
 router.get("/api/getyourproducts",VerifyToken,getYourProducts)
 

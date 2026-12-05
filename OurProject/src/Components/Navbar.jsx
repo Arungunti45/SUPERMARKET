@@ -120,39 +120,39 @@ export default function NavbarLayout({ collapsed = false, onToggleCollapse }) {
         </div>
       </nav>
 
-      {/* Left Sidebar (Laptop & Desktop >= 1024px) */}
-      <aside
-        aria-label="Main navigation"
-        className={`hidden lg:flex flex-col bg-white/95 backdrop-blur border-r border-gray-200 shadow-sm h-screen fixed top-0 left-0 z-40 transition-all duration-200 ${
-          collapsed ? "w-16" : "w-60"
-        }`}
-      >
-        <div className="px-3.5 h-16 flex items-center justify-between border-b border-gray-200 shrink-0">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2.5 text-xl font-bold text-gray-900 whitespace-nowrap no-underline overflow-hidden"
-          >
-            <span className="w-8 h-8 rounded-lg bg-blue-600 text-white inline-flex items-center justify-center text-sm font-extrabold shadow-sm shrink-0">
-              D
-            </span>
-            {!collapsed && <span>D-Tracker</span>}
-          </Link>
-          {onToggleCollapse && (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="p-1.5 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition"
+      {/* Left Sidebar (Laptop & Desktop >= 1024px, only when logged in) */}
+      {tokenFromLs && (
+        <aside
+          aria-label="Main navigation"
+          className={`hidden lg:flex flex-col bg-white/95 backdrop-blur border-r border-gray-200 shadow-sm h-screen fixed top-0 left-0 z-40 transition-all duration-200 ${
+            collapsed ? "w-16" : "w-60"
+          }`}
+        >
+          <div className="px-3.5 h-16 flex items-center justify-between border-b border-gray-200 shrink-0">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2.5 text-xl font-bold text-gray-900 whitespace-nowrap no-underline overflow-hidden"
             >
-              {collapsed ? <FaChevronRight className="text-xs" /> : <FaChevronLeft className="text-xs" />}
-            </button>
-          )}
-        </div>
+              <span className="w-8 h-8 rounded-lg bg-blue-600 text-white inline-flex items-center justify-center text-sm font-extrabold shadow-sm shrink-0">
+                D
+              </span>
+              {!collapsed && <span>D-Tracker</span>}
+            </Link>
+            {onToggleCollapse && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                className="p-1.5 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition"
+              >
+                {collapsed ? <FaChevronRight className="text-xs" /> : <FaChevronLeft className="text-xs" />}
+              </button>
+            )}
+          </div>
 
-        <nav className="flex-1 overflow-y-auto px-2.5 py-4">
-          <ul className="flex flex-col m-0 p-0 list-none gap-1 text-sm font-medium text-gray-600">
-            {tokenFromLs ? (
-              NAV_TABS.map((tab) => {
+          <nav className="flex-1 overflow-y-auto px-2.5 py-4">
+            <ul className="flex flex-col m-0 p-0 list-none gap-1 text-sm font-medium text-gray-600">
+              {NAV_TABS.map((tab) => {
                 const Icon = tab.icon || FaCog;
                 const active = isActive(tab.to);
                 return (
@@ -186,32 +186,35 @@ export default function NavbarLayout({ collapsed = false, onToggleCollapse }) {
                     </Link>
                   </li>
                 );
-              })
-            ) : (
-              <li>
-                <Link
-                  to="/Login"
-                  className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-blue-600 text-white font-semibold no-underline hover:bg-blue-700 transition"
-                >
-                  {collapsed ? "In" : "Login"}
-                </Link>
-              </li>
-            )}
-          </ul>
-        </nav>
-      </aside>
+              })}
+            </ul>
+          </nav>
+        </aside>
+      )}
 
       {/* Desktop Top Navbar (>= 1024px) */}
       <header
         aria-label="Top navigation bar"
         className={`hidden lg:flex items-center justify-between fixed top-0 right-0 h-16 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm px-6 z-30 transition-all duration-200 ${
-          collapsed ? "left-16" : "left-60"
+          !tokenFromLs ? "left-0" : collapsed ? "left-16" : "left-60"
         }`}
       >
         <div className="flex items-center gap-3">
-          <h2 className="text-base font-bold text-gray-800 m-0">
-            {NAV_TABS.find((t) => isActive(t.to))?.label || "D-Tracker"}
-          </h2>
+          {!tokenFromLs ? (
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2.5 text-xl font-bold text-gray-900 whitespace-nowrap no-underline"
+            >
+              <span className="w-8 h-8 rounded-lg bg-blue-600 text-white inline-flex items-center justify-center text-sm font-extrabold shadow-sm">
+                D
+              </span>
+              <span>D-Tracker</span>
+            </Link>
+          ) : (
+            <h2 className="text-base font-bold text-gray-800 m-0">
+              {NAV_TABS.find((t) => isActive(t.to))?.label || "D-Tracker"}
+            </h2>
+          )}
         </div>
 
         <div className="flex items-center gap-3">

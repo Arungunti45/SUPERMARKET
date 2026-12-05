@@ -20,6 +20,17 @@ axios.interceptors.request.use((cfg) => {
   return cfg
 })
 
+// Prevent mouse-wheel scrolling from incrementing/decrementing number inputs
+document.addEventListener(
+  'wheel',
+  (e) => {
+    if (document.activeElement?.type === 'number') {
+      document.activeElement.blur()
+    }
+  },
+  { passive: true }
+)
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>

@@ -1,9 +1,10 @@
 // 
-import React, { Suspense, lazy, useState } from 'react'
+import React, { Suspense, lazy, useEffect, useState } from 'react'
 import Navbar from './Components/Navbar'
+import Footer from './Components/Footer'
 import Hero from './Components/Hero'
 import Home from './Pages/Home'
-import { Route,Routes } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import Contact from './Pages/Contact'
 import Landing from './Components/Landing'
 import MoreDetails from './Components/MoreDetails'
@@ -33,7 +34,72 @@ const InvoiceHistory = lazy(() => import('./Pages/InvoiceHistory'))
 
 
 
+const PAGE_TITLES = {
+  '/': 'D-Tracker | Smart Supermarket & POS',
+  '/home': 'Home | D-Tracker',
+  '/about': 'Inventory | D-Tracker',
+  '/billing': 'POS Billing | D-Tracker',
+  '/invoices': 'Invoices | D-Tracker',
+  '/Check-Expires': 'Expiry Alerts | D-Tracker',
+  '/ourstore': 'Store Analytics | D-Tracker',
+  '/notifications': 'Notifications | D-Tracker',
+  '/UdhaarForm': 'Udhaar Ledger | D-Tracker',
+  '/udhaarcheckform': 'Add Udhaar | D-Tracker',
+  '/udhaarlist': 'Udhaar List | D-Tracker',
+  '/bluetoothprinter': 'Printer Setup | D-Tracker',
+  '/printerdiscovery': 'Printer Discovery | D-Tracker',
+  '/addownstore': 'My Stores | D-Tracker',
+  '/yourpostedproducts': 'Posted Products | D-Tracker',
+  '/profile': 'Profile | D-Tracker',
+  '/Login': 'Login | D-Tracker',
+  '/login': 'Login | D-Tracker',
+  '/signup': 'Sign Up | D-Tracker',
+  '/contact': 'Contact | D-Tracker',
+  '/payment': 'Premium | D-Tracker',
+};
+
+class RouteErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMsg: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMsg: error?.message || '' };
+  }
+  componentDidUpdate(prevProps) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false, errorMsg: '' });
+    }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="p-8 text-center space-y-3">
+          <p className="text-sm font-medium text-gray-700">
+            This page failed to load{this.state.errorMsg ? `: ${this.state.errorMsg}` : ' (updated app bundle).'}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition"
+          >
+            Reload Page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const App = () => {
+  const location = useLocation();
+  const hasSidebar = Boolean(localStorage.getItem('userToken'));
+
+  useEffect(() => {
+    const matched = PAGE_TITLES[location.pathname];
+    document.title = matched || 'D-Tracker | Smart Supermarket & POS';
+  }, [location.pathname]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => localStorage.getItem('sidebarCollapsed') === 'true'
   );
@@ -52,10 +118,12 @@ const App = () => {
         <Navbar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
       </header>
       <main
-        className={`flex-1 pt-14 lg:pt-16 pb-24 lg:pb-8 bg-gray-50 transition-all duration-200 ${
-          sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-60'
+        key={location.pathname}
+        className={`flex-1 pt-14 lg:pt-16 pb-6 lg:pb-8 bg-gray-50 transition-all duration-200 ${
+          !hasSidebar ? '' : sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-60'
         }`}
       >
+        <RouteErrorBoundary resetKey={location.pathname}>
         <Suspense fallback={<div className="p-8 text-center text-sm text-gray-500">Loading...</div>}>
         <Routes>
         <Route path="/home" element={<Home/>}></Route>
@@ -94,11 +162,9 @@ const App = () => {
 
       </Routes>
       </Suspense>
+      </RouteErrorBoundary>
       </main>
-
-      {/* <Hero></Hero> */}
-    
-     {/* <ExpiredProducts></ExpiredProducts> */}
+      <Footer collapsed={sidebarCollapsed} hasSidebar={hasSidebar} />
     </div>
   )
 }

@@ -12,6 +12,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    optimizeDeps: {
+      include: ['recharts'],
+    },
     define: Object.fromEntries(
       Object.entries(merged).map(([k, v]) => [`import.meta.env.${k}`, JSON.stringify(v)])
     ),

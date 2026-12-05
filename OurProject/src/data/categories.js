@@ -1,0 +1,17 @@
+export const PRODUCT_CATEGORIES = [
+  "Vegetables",
+  "Fruits",
+  "Dairy & Bakery",
+  "Grains, Rice & Pulses",
+  "Spices & Masala",
+  "Edible Oils",
+  "Beverages & Tea/Coffee",
+  "Biscuits",
+  "Snacks & Chips",
+  "Chocolates",
+  "Bathroom Essentials",
+  "Cleaning & Household",
+  "Cosmetics",
+  "Stationery",
+  "Others",
+];

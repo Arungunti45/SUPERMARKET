@@ -338,6 +338,8 @@ import React, { useState, useRef, useEffect } from "react";
 import image from "../assets/noImage.jpg";
 import { useNotification } from "../Context/NotificationContext";
 import api from "../api";
+import { PRODUCT_CATEGORIES } from "../data/categories";
+import { validateProductInput } from "../utils/validators";
 
 const Hero = ({ onProductAdded }) => {
   const myref = useRef(null);
@@ -366,28 +368,12 @@ const Hero = ({ onProductAdded }) => {
     e.preventDefault();
 
     const name = handleProducts.productname.trim();
-    const qty = Number(handleProducts.productQuantity);
-    const actualPrice = Number(handleProducts.productActualPrice);
-    const sellingPrice = Number(handleProducts.productSellingPrice);
-
-    if (name.length < 2) {
-      toast.warning("Product name must be at least 2 characters");
-      return;
-    }
-    if (!handleProducts.productCategory) {
-      toast.warning("Please select a product category");
-      return;
-    }
-    if (!qty || qty <= 0) {
-      toast.warning("Stock quantity must be greater than 0");
-      return;
-    }
-    if (!actualPrice || actualPrice <= 0 || !sellingPrice || sellingPrice <= 0) {
-      toast.warning("MRP and Selling Price must be greater than 0");
-      return;
-    }
-    if (!handleProducts.ProductExpiry) {
-      toast.warning("Please select an expiry date");
+    const validationError = validateProductInput(
+      { ...handleProducts, productname: name },
+      { allowZeroQty: false, requireFutureExpiry: true }
+    );
+    if (validationError) {
+      toast.warning(validationError);
       return;
     }
 
@@ -469,15 +455,11 @@ const Hero = ({ onProductAdded }) => {
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Choose Category</option>
-                <option>Vegetables</option>
-                <option>Biscuits</option>
-                <option>Stationery</option>
-                <option>Cosmetics</option>
-                <option>Snacks & Chips</option>
-                <option>Chocolates</option>
-                <option>Bathroom Essentials</option>
-                <option>Edible Oils</option>
-                <option>Others</option>
+                {PRODUCT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
               </select>
             </div>
 

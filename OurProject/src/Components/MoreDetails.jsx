@@ -8,6 +8,8 @@ import { CalendarIcon, CurrencyRupeeIcon,ArrowsUpDownIcon, ChartBarIcon
 import CurrentSales from "./CurrentSales";
 import { useNotification } from "../Context/NotificationContext";
 import { getProductImage } from "../data/dailyGroceries100";
+import { PRODUCT_CATEGORIES } from "../data/categories";
+import { validateProductInput } from "../utils/validators";
 
 const MoreDetails = ({salesData}) => {
   const { toast, confirmDialog } = useNotification();
@@ -92,7 +94,45 @@ const decrease = async (item) => {
     }
   };
   const [product, setProduct] = useState(null);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const { id } = useParams();
+
+  const openEditModal = () => {
+    if (!product) return;
+    setEditingProduct({
+      productname: product.productname || "",
+      productCategory: product.productCategory || "Others",
+      productQuantity: product.productQuantity ?? 0,
+      productActualPrice: product.productActualPrice ?? 0,
+      productSellingPrice: product.productSellingPrice ?? 0,
+      ProductExpiry: product.ProductExpiry ? String(product.ProductExpiry).slice(0, 10) : "",
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    const validationError = validateProductInput(editingProduct, {
+      allowZeroQty: true,
+      requireFutureExpiry: false,
+    });
+    if (validationError) {
+      toast.warning(validationError);
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      const res = await axios.put(`${API_BASE_URL}/api/updateProduct/${id}`, editingProduct);
+      setProduct(res.data);
+      toast.success(`Updated "${editingProduct.productname}"`);
+      setEditingProduct(null);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update product");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
  const fetchOne = async () => {
       try {
         const response = await axios.get(`${API_BASE_URL}/api/MoreDetails/${id}`);
@@ -110,69 +150,109 @@ const decrease = async (item) => {
   if (!product) return <div></div>;
 
   return (
-    <div className="p-6 mb-10 max-w-4xl mx-auto bg-white rounded-lg shadow-lg">
-  <h1 className="text-4xl font-extrabold mb-6 text-gray-900 text-center sm:text-left">
-    {product.productname}
-  </h1>
-  
-  {/* Image */}<div className="flex flex-col sm:flex-row items-center gap-4">
-  {/* Image */}
-  <img
-    src={getProductImage(product.productname, product.productCategory, product.base64)}
-    alt={product.productname}
-    className="w-full sm:w-[50vw]  rounded-md shadow-md object-cover"
-    style={{ maxHeight: "400px" }}
-  />
-
-  {/* Right section */}
-  <div className="flex flex-col items-center sm:items-start  gap-4">
-    {/* Buttons + Quantity */}
-    <div className="flex items-center gap-2 sm:gap-4">
-   <button
-  onClick={() => decrease(product)}
-  className="bg-blue-600 hover:bg-yellow-700 text-white text-xs sm:text-sm py-2 px-4 sm:py-3 sm:px-6 rounded"
->
-  -
-</button>
-
-<span className="text-base sm:text-lg lg:text-2xl font-semibold">
-  {product.productQuantity}
-</span>
-
-<button
-  onClick={() => increase(product)}
-  className="bg-green-400 hover:bg-yellow-700 text-white text-xs sm:text-sm py-2 px-4 sm:py-3 sm:px-6 rounded"
->
-  +
-</button>
-
-    </div>
-
-    {/* Price & Quantity info */}
-    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 text-center mb-2 sm:text-left border-1 rounded p-10">
-      <div className="text-sm sm:text-base lg:text-lg font-semibold text-green-600">
-        Selling Price: <span className="font-bold">₹{product.productSellingPrice}</span>
+    <div className="p-5 sm:p-8 my-4 max-w-5xl mx-auto bg-white rounded-2xl border border-gray-200/80 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-gray-100">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900">
+          {product.productname}
+        </h1>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={openEditModal}
+            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition"
+          >
+            Edit Product
+          </button>
+          <button
+            type="button"
+            onClick={() => Delete(product)}
+            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-xl shadow-sm transition"
+          >
+            Delete Product
+          </button>
+        </div>
       </div>
-      <div className="text-sm sm:text-base lg:text-lg font-semibold text-black">
-        Actual Price: <span className="font-bold">₹{product.productActualPrice}</span>
+
+      {/* Product Overview Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        {/* Image */}
+        <div className="md:col-span-5">
+          <img
+            src={getProductImage(product.productname, product.productCategory, product.base64)}
+            alt={product.productname}
+            className="w-full h-72 object-cover rounded-2xl border border-gray-200 shadow-sm bg-gray-50"
+          />
+        </div>
+
+        {/* Controls & Metrics */}
+        <div className="md:col-span-7 flex flex-col justify-between gap-5">
+          {/* Stock Adjustment Bar */}
+          <div className="flex items-center justify-between bg-gray-50 border border-gray-200 rounded-2xl p-3.5">
+            <span className="text-sm font-semibold text-gray-700">Adjust Stock</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => decrease(product)}
+                className="w-10 h-10 bg-blue-600 hover:bg-blue-700 text-white text-lg font-bold rounded-xl flex items-center justify-center transition shadow-sm"
+              >
+                −
+              </button>
+              <span className="min-w-[3rem] text-center text-xl font-extrabold text-gray-900">
+                {product.productQuantity}
+              </span>
+              <button
+                type="button"
+                onClick={() => increase(product)}
+                className="w-10 h-10 bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-bold rounded-xl flex items-center justify-center transition shadow-sm"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          {/* 2x2 Price & Sales Cards */}
+          <div className="grid grid-cols-2 gap-3.5">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+              <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wide">
+                Selling Price
+              </p>
+              <p className="text-2xl font-extrabold text-emerald-900 mt-1">
+                ₹{product.productSellingPrice}
+              </p>
+            </div>
+
+            <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4">
+              <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide">
+                MRP / Actual Price
+              </p>
+              <p className="text-2xl font-extrabold text-gray-900 mt-1">
+                ₹{product.productActualPrice}
+              </p>
+            </div>
+
+            <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+              <p className="text-xs font-semibold text-blue-700 uppercase tracking-wide">
+                Available Quantity
+              </p>
+              <p className="text-2xl font-extrabold text-blue-900 mt-1">
+                {product.productQuantity}
+              </p>
+            </div>
+
+            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+              <p className="text-xs font-semibold text-indigo-700 uppercase tracking-wide">
+                Current Sales
+              </p>
+              <p className="text-2xl font-extrabold text-indigo-900 mt-1">
+                ₹{Math.max((Number(product.inpValue || 0) - Number(product.productQuantity || 0)) * Number(product.productSellingPrice || 0), 0)}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
-      <div className="text-sm sm:text-base lg:text-lg font-semibold text-blue-600">
-        Quantity: <span className="font-bold text-lg">{product.productQuantity}</span>
-        <p className="font-bold text-2xl text-black ">
 
-                  CurrentSales:{product.inpValue*product.productSellingPrice-product.productQuantity*product.productSellingPrice}
-
-        </p>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-
-
-  {/* Category & Expiry */}
- <div className="flex mt-5 flex-col sm:flex-row justify-between items-center mb-6 px-4 py-6  bg-blue-50 border rounded-lg shadow-md gap-4 sm:gap-0 max-w-4xl mx-auto">
+      {/* Category & Expiry */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6 p-5 bg-blue-50/70 border border-blue-100 rounded-2xl">
       
       {/* Category */}
       <div className="flex items-center gap-3 sm:w-1/2">
@@ -287,8 +367,135 @@ const decrease = async (item) => {
     </div>
     {/* <CurrentSales></CurrentSales> */}
 
+    {editingProduct && (
+      <div
+        className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+        onClick={() => setEditingProduct(null)}
+      >
+        <form
+          onClick={(e) => e.stopPropagation()}
+          onSubmit={handleSaveEdit}
+          className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-gray-900">Edit Product</h2>
+            <button
+              type="button"
+              onClick={() => setEditingProduct(null)}
+              className="text-gray-400 hover:text-gray-600 font-bold"
+            >
+              ✕
+            </button>
+          </div>
 
+          <div className="space-y-3 text-sm">
+            <div>
+              <label className="block font-medium text-gray-700 mb-1">Product Name</label>
+              <input
+                type="text"
+                required
+                value={editingProduct.productname}
+                onChange={(e) =>
+                  setEditingProduct({ ...editingProduct, productname: e.target.value })
+                }
+                className="w-full px-3 py-2 border rounded-lg"
+              />
+            </div>
 
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-medium text-gray-700 mb-1">Category</label>
+                <select
+                  value={editingProduct.productCategory}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, productCategory: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                >
+                  {PRODUCT_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-medium text-gray-700 mb-1">Quantity</label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={editingProduct.productQuantity}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, productQuantity: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block font-medium text-gray-700 mb-1">MRP / Actual (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={editingProduct.productActualPrice}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, productActualPrice: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block font-medium text-gray-700 mb-1">Selling Price (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  required
+                  value={editingProduct.productSellingPrice}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, productSellingPrice: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block font-medium text-gray-700 mb-1">Expiry Date</label>
+              <input
+                type="date"
+                required
+                value={editingProduct.ProductExpiry}
+                onChange={(e) =>
+                  setEditingProduct({ ...editingProduct, ProductExpiry: e.target.value })
+                }
+                className="w-full px-3 py-2 border rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button
+              type="submit"
+              disabled={savingEdit}
+              className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition disabled:opacity-60"
+            >
+              {savingEdit ? "Saving..." : "Save Changes"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingProduct(null)}
+              className="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+    )}
 </div>
 
   );
