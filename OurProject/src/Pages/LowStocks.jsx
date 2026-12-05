@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config";
 import { AlertTriangle } from "lucide-react"; // nice icon
 
 const LowStocks = () => {
@@ -15,7 +16,7 @@ const LowStocks = () => {
 
   const fetchData = async () => {
     try {
-      const response = await axios.get("https://supermarket-jn89.onrender.com/api/getAll", {
+      const response = await axios.get(`${API_BASE_URL}/api/getAll`, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
 

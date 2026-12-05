@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config";
 import { useNotification } from "../Context/NotificationContext";
 import { LOCAL_API_URL } from "../config";
 import { calculateUdhaarInterest } from "../utils/udhaarInterest";
@@ -23,7 +24,7 @@ const UdhaarList = ({ refreshTrigger = 0 }) => {
 
   const FetchData = async () => {
     try {
-      const response = await axios.get("https://supermarket-jn89.onrender.com/api/getkhatas", {
+      const response = await axios.get(`${API_BASE_URL}/api/getkhatas`, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
       const meta = JSON.parse(localStorage.getItem("udhaarMeta") || "{}");
@@ -60,7 +61,7 @@ const UdhaarList = ({ refreshTrigger = 0 }) => {
     if (!ok) return;
 
     try {
-      await axios.delete(`https://supermarket-jn89.onrender.com/api/deletekhata/${item._id}`);
+      await axios.delete(`${API_BASE_URL}/api/deletekhata/${item._id}`);
       toast.success(`Deleted Udhaar record for ${item.customerName}`);
       FetchData();
     } catch (error) {
@@ -73,7 +74,7 @@ const UdhaarList = ({ refreshTrigger = 0 }) => {
     try {
       const money = i.totalMoney;
       await axios.put(
-        `https://supermarket-jn89.onrender.com/api/updatekhata/${i._id}`,
+        `${API_BASE_URL}/api/updatekhata/${i._id}`,
         { money },
         {
           headers: { "Content-Type": "application/json" },

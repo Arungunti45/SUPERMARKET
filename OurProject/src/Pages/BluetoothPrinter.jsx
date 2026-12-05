@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config";
 import { useNotification } from "../Context/NotificationContext";
 
 const BluetoothPrinter = () => {
@@ -16,7 +17,7 @@ const BluetoothPrinter = () => {
   const fetchData = async () => {
     try {
       const response = await axios.get(
-        "https://supermarket-jn89.onrender.com/api/getprintdetails",
+        `${API_BASE_URL}/api/getprintdetails`,
         { headers: { Authorization: `Bearer ${userToken}` } }
       );
       setAlldata(response.data || []);
@@ -117,7 +118,7 @@ const printBill = async () => {
     await characteristic.writeValue(cutCommand);
 
     // 🔹 Clear DB after print
-    await axios.delete("https://supermarket-jn89.onrender.com/api/deletebillprint", {
+    await axios.delete(`${API_BASE_URL}/api/deletebillprint`, {
       headers: { Authorization: `Bearer ${userToken}` },
     });
 
@@ -143,7 +144,7 @@ const printBill = async () => {
     if (!ok) return;
 
     try {
-      await axios.delete("https://supermarket-jn89.onrender.com/api/deletebillitems", {
+      await axios.delete(`${API_BASE_URL}/api/deletebillitems`, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
       toast.success("All bill items cleared");

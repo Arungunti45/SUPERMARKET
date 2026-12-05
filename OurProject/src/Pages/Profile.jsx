@@ -9,7 +9,7 @@ const Profile = () => {
  
 
   return (
-    <div className='mt-10'>
+    <div>
 
       
      {tokenFromLs?<UserProfile/>:<Signup></Signup>}

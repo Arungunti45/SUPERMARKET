@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../api";
 import ExpiredProducts from "../Components/ExpiredProducts";
 import { getProductImage } from "../data/dailyGroceries100";
 import noImage from "../assets/noImage.jpg";
@@ -29,9 +29,7 @@ const OurStore = () => {
 
   const FetchingData = async () => {
     try {
-      const response = await axios.get("https://supermarket-jn89.onrender.com/api/getAll", {
-        headers: { Authorization: `Bearer ${userToken}` },
-      });
+      const response = await api.get("/api/getAll");
 
       const today = new Date();
 
@@ -78,17 +76,43 @@ const OurStore = () => {
       <h1 className="text-2xl font-bold mb-6">📦 Our Store Summary</h1>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-        <div className="bg-blue-100 p-4 rounded-xl shadow">
-          <h2 className="text-lg font-semibold">💰 Total Money Spent</h2>
-          <p className="text-2xl font-bold text-blue-800">
-            ₹{totalSpent.toFixed(2)}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="bg-blue-50 border border-blue-200 p-5 rounded-2xl shadow-sm">
+          <h2 className="text-sm font-semibold text-blue-700 uppercase tracking-wide">
+            💰 Total Money Spent
+          </h2>
+          <p className="text-2xl font-extrabold text-blue-900 mt-1">
+            ₹{totalSpent.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
-        <div className="bg-green-100 p-4 rounded-xl shadow">
-          <h2 className="text-lg font-semibold">📈 Expected Revenue</h2>
-          <p className="text-2xl font-bold text-green-800">
-            ₹{totalExpected.toFixed(2)}
+        <div className="bg-emerald-50 border border-emerald-200 p-5 rounded-2xl shadow-sm">
+          <h2 className="text-sm font-semibold text-emerald-700 uppercase tracking-wide">
+            📈 Expected Revenue
+          </h2>
+          <p className="text-2xl font-extrabold text-emerald-900 mt-1">
+            ₹{totalExpected.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </p>
+        </div>
+        <div
+          className={`p-5 rounded-2xl shadow-sm border ${
+            totalExpected - totalSpent >= 0
+              ? "bg-indigo-50 border-indigo-200"
+              : "bg-rose-50 border-rose-200"
+          }`}
+        >
+          <h2
+            className={`text-sm font-semibold uppercase tracking-wide ${
+              totalExpected - totalSpent >= 0 ? "text-indigo-700" : "text-rose-700"
+            }`}
+          >
+            {totalExpected - totalSpent >= 0 ? "✨ Projected Profit" : "⚠️ Projected Loss"}
+          </h2>
+          <p
+            className={`text-2xl font-extrabold mt-1 ${
+              totalExpected - totalSpent >= 0 ? "text-indigo-900" : "text-rose-900"
+            }`}
+          >
+            ₹{Math.abs(totalExpected - totalSpent).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
         </div>
       </div>

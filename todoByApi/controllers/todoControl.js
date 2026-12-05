@@ -593,6 +593,44 @@ module.exports = {
   postAdditionalData,
   updateExpiredItems,
   deletestorebillItems,
+  updateProductDetails: async (req, res) => {
+    try {
+      const { id } = req.params;
+      const {
+        productname,
+        productCategory,
+        productQuantity,
+        productActualPrice,
+        productSellingPrice,
+        ProductExpiry,
+        base64,
+      } = req.body;
+
+      const updateFields = {};
+      if (productname !== undefined) updateFields.productname = String(productname).trim();
+      if (productCategory !== undefined) updateFields.productCategory = productCategory;
+      if (productQuantity !== undefined) {
+        updateFields.productQuantity = Number(productQuantity);
+        updateFields.inpValue = Number(productQuantity);
+      }
+      if (productActualPrice !== undefined) updateFields.productActualPrice = Number(productActualPrice);
+      if (productSellingPrice !== undefined) updateFields.productSellingPrice = Number(productSellingPrice);
+      if (ProductExpiry !== undefined) updateFields.ProductExpiry = ProductExpiry;
+      if (base64 !== undefined) updateFields.base64 = base64;
+
+      const updated = await todosModel.findOneAndUpdate(
+        { _id: id, uploadedBy: req.userId },
+        { $set: updateFields },
+        { new: true }
+      );
+      if (!updated) {
+        return res.status(404).json({ message: "Product not found" });
+      }
+      res.status(200).json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update product", error });
+    }
+  },
   saveInvoice: async (req, res) => {
     try {
       const doc = new invoiceModel({

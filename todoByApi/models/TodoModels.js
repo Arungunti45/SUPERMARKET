@@ -85,6 +85,11 @@ const invoiceSchema=new mongoose.Schema({
   sellingTotal:Number,
   mrpTotal:Number,
   savings:Number,
+  discountPercent:{type:Number,default:0},
+  discountAmount:{type:Number,default:0},
+  taxPercent:{type:Number,default:0},
+  taxAmount:{type:Number,default:0},
+  grandTotal:Number,
   totalUnits:Number,
   uploadedBy:String,
   createdAt:{type:Date,default:Date.now}

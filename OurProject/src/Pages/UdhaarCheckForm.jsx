@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import axios from 'axios';
+import { API_BASE_URL } from "../config";
 import { useNotification } from '../Context/NotificationContext';
 import UdhaarList from './UdhaarList';
 import { LOCAL_API_URL } from '../config';
@@ -70,7 +71,7 @@ console.log(userToken,"usertoken");
 
     try {
       const res = await axios.post(
-        "https://supermarket-jn89.onrender.com/api/addkhatas",
+        `${API_BASE_URL}/api/addkhatas`,
         formData,
         {
           headers: { Authorization: `Bearer ${userToken}` }
@@ -128,7 +129,7 @@ console.log(userToken,"usertoken");
     
   
   return (
-    <div className="bg-gray-50/70 min-h-screen py-6 px-4">
+    <div className="bg-gray-50/70 min-h-[calc(100vh-4rem)] py-6 px-4">
       <div className="max-w-lg mx-auto bg-white p-6 rounded-2xl shadow-md border border-gray-200/80">
         <h2 className="text-2xl font-bold text-center mb-6 text-gray-800">
           📝 Add Udhaar Entry

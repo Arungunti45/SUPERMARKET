@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../api";
 import {
   FaUserCircle,
   FaBell,
@@ -10,23 +10,27 @@ import {
   FaStore,
   FaPrint,
   FaCashRegister,
+  FaReceipt,
+  FaChevronLeft,
+  FaChevronRight,
 } from "react-icons/fa";
 import { TbFileReport } from "react-icons/tb";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 const NAV_TABS = [
-  { label: "Your-Items", to: "/about", icon: FaListUl },
-  { label: "Billing", to: "/billing", icon: FaCashRegister },
-  { label: "Check-Expires", to: "/Check-Expires", icon: FaHeart },
-  { label: "Our-Store", to: "/ourstore", icon: FaStore },
+  { label: "Inventory", to: "/about", icon: FaListUl },
+  { label: "POS Billing", to: "/billing", icon: FaCashRegister },
+  { label: "Invoices", to: "/invoices", icon: FaReceipt },
+  { label: "Expiry Alerts", to: "/Check-Expires", icon: FaHeart },
+  { label: "Store Analytics", to: "/ourstore", icon: FaStore },
   { label: "Notifications", to: "/notifications", icon: FaBell, desktopOnly: true },
-  { label: "Add Udhaar", to: "/UdhaarForm", icon: TbFileReport },
-  { label: "PrintSettings", to: "/bluetoothprinter", icon: FaPrint },
-  { label: "AddStore", to: "/addownstore", icon: FaHome },
+  { label: "Udhaar Ledger", to: "/UdhaarForm", icon: TbFileReport },
+  { label: "Printer Setup", to: "/bluetoothprinter", icon: FaPrint },
+  { label: "My Stores", to: "/addownstore", icon: FaHome },
   { label: "Profile", to: "/profile", icon: FaUserCircle },
 ];
 
-export default function NavbarLayout() {
+export default function NavbarLayout({ collapsed = false, onToggleCollapse }) {
   const tokenFromLs = JSON.parse(localStorage.getItem("userToken"));
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -38,10 +42,8 @@ export default function NavbarLayout() {
       setAlertCount(0);
       return;
     }
-    axios
-      .get("https://supermarket-jn89.onrender.com/api/getAll", {
-        headers: { Authorization: `Bearer ${token}` },
-      })
+    api
+      .get("/api/getAll")
       .then((res) => {
         const list = Array.isArray(res.data) ? res.data : [];
         const today = new Date();
@@ -118,55 +120,155 @@ export default function NavbarLayout() {
         </div>
       </nav>
 
-      {/* Main Navbar (Laptop & Desktop >= 1024px) */}
-      <nav
+      {/* Left Sidebar (Laptop & Desktop >= 1024px) */}
+      <aside
         aria-label="Main navigation"
-        className="hidden lg:flex items-center bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm px-6 xl:px-10 h-16 fixed top-0 left-0 w-full z-40"
+        className={`hidden lg:flex flex-col bg-white/95 backdrop-blur border-r border-gray-200 shadow-sm h-screen fixed top-0 left-0 z-40 transition-all duration-200 ${
+          collapsed ? "w-16" : "w-60"
+        }`}
       >
-        <div className="w-full flex items-center justify-between gap-6">
+        <div className="px-3.5 h-16 flex items-center justify-between border-b border-gray-200 shrink-0">
           <Link
             to="/"
-            className="inline-flex items-center gap-2.5 text-xl font-bold text-gray-900 whitespace-nowrap no-underline shrink-0"
+            className="inline-flex items-center gap-2.5 text-xl font-bold text-gray-900 whitespace-nowrap no-underline overflow-hidden"
           >
-            <span className="w-8 h-8 rounded-lg bg-blue-600 text-white inline-flex items-center justify-center text-sm font-extrabold shadow-sm">
+            <span className="w-8 h-8 rounded-lg bg-blue-600 text-white inline-flex items-center justify-center text-sm font-extrabold shadow-sm shrink-0">
               D
             </span>
-            <span>D-Tracker</span>
+            {!collapsed && <span>D-Tracker</span>}
           </Link>
-          <ul className="flex items-center m-0 p-0 list-none gap-1 xl:gap-2 text-sm font-medium text-gray-600">
+          {onToggleCollapse && (
+            <button
+              type="button"
+              onClick={onToggleCollapse}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="p-1.5 rounded-lg text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition"
+            >
+              {collapsed ? <FaChevronRight className="text-xs" /> : <FaChevronLeft className="text-xs" />}
+            </button>
+          )}
+        </div>
+
+        <nav className="flex-1 overflow-y-auto px-2.5 py-4">
+          <ul className="flex flex-col m-0 p-0 list-none gap-1 text-sm font-medium text-gray-600">
             {tokenFromLs ? (
-              NAV_TABS.map((tab) => (
-                <li key={tab.to} className="flex items-center">
-                  <Link
-                    to={tab.to}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg whitespace-nowrap no-underline transition leading-none ${
-                      isActive(tab.to)
-                        ? "bg-blue-600 text-white font-semibold shadow-sm"
-                        : "text-gray-600 hover:text-blue-600 hover:bg-blue-50/70"
-                    }`}
-                  >
-                    {tab.label}
-                    {tab.to === "/notifications" && alertCount > 0 && (
-                      <span className="ml-1 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none">
-                        {alertCount > 99 ? "99+" : alertCount}
+              NAV_TABS.map((tab) => {
+                const Icon = tab.icon || FaCog;
+                const active = isActive(tab.to);
+                return (
+                  <li key={tab.to}>
+                    <Link
+                      to={tab.to}
+                      title={collapsed ? tab.label : undefined}
+                      className={`flex items-center ${
+                        collapsed ? "justify-center px-2" : "justify-between px-3.5"
+                      } gap-2.5 py-2.5 rounded-xl whitespace-nowrap no-underline transition relative ${
+                        active
+                          ? "bg-blue-600 text-white font-semibold shadow-sm"
+                          : "text-gray-600 hover:text-blue-600 hover:bg-blue-50/70"
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-3">
+                        <Icon className="text-base shrink-0" />
+                        {!collapsed && <span>{tab.label}</span>}
                       </span>
-                    )}
-                  </Link>
-                </li>
-              ))
+                      {tab.to === "/notifications" && alertCount > 0 && (
+                        <span
+                          className={`${
+                            collapsed ? "absolute top-1 right-1 px-1" : "px-2"
+                          } py-0.5 rounded-full text-[10px] font-bold leading-none ${
+                            active ? "bg-white text-blue-600" : "bg-rose-600 text-white"
+                          }`}
+                        >
+                          {alertCount > 99 ? "99+" : alertCount}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })
             ) : (
-              <li className="flex items-center">
+              <li>
                 <Link
                   to="/Login"
-                  className="inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 text-white font-semibold no-underline hover:bg-blue-700 transition leading-none"
+                  className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-blue-600 text-white font-semibold no-underline hover:bg-blue-700 transition"
                 >
-                  Login
+                  {collapsed ? "In" : "Login"}
                 </Link>
               </li>
             )}
           </ul>
+        </nav>
+      </aside>
+
+      {/* Desktop Top Navbar (>= 1024px) */}
+      <header
+        aria-label="Top navigation bar"
+        className={`hidden lg:flex items-center justify-between fixed top-0 right-0 h-16 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm px-6 z-30 transition-all duration-200 ${
+          collapsed ? "left-16" : "left-60"
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <h2 className="text-base font-bold text-gray-800 m-0">
+            {NAV_TABS.find((t) => isActive(t.to))?.label || "D-Tracker"}
+          </h2>
         </div>
-      </nav>
+
+        <div className="flex items-center gap-3">
+          {tokenFromLs ? (
+            <>
+              <button
+                type="button"
+                onClick={() => navigate("/billing")}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition"
+              >
+                <FaCashRegister className="text-sm" />
+                <span>New Bill</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/notifications")}
+                aria-label="Notifications"
+                className={`relative p-2 rounded-full transition ${
+                  isActive("/notifications")
+                    ? "bg-blue-50 text-blue-600"
+                    : "text-gray-600 hover:bg-gray-100 hover:text-blue-600"
+                }`}
+              >
+                <FaBell className="text-lg" />
+                {alertCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                    {alertCount > 99 ? "99+" : alertCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/profile")}
+                aria-label="Profile"
+                className={`inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl transition ${
+                  isActive("/profile")
+                    ? "bg-blue-50 text-blue-600 font-semibold"
+                    : "text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                <FaUserCircle className="text-xl text-blue-600" />
+                <span className="text-xs font-semibold">
+                  {tokenFromLs?.user?.name || "Account"}
+                </span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate("/Login")}
+              className="px-4 py-1.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition"
+            >
+              Login
+            </button>
+          )}
+        </div>
+      </header>
 
       {/* Bottom Tab Bar (Mobile & Tablet < 1024px) */}
       {tokenFromLs ? (

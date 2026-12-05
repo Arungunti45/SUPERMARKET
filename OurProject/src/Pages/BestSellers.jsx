@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config";
 
 const BestSellers = ({ inp = 10 }) => {
   const [AllData, setAllData] = useState([]);
@@ -10,7 +11,7 @@ const BestSellers = ({ inp = 10 }) => {
   // Fetching data function
   const FetchingData = async () => {
     try {
-      const response = await axios.get("https://supermarket-jn89.onrender.com/api/getAll", {
+      const response = await axios.get(`${API_BASE_URL}/api/getAll`, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
 

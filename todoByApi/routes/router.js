@@ -12,6 +12,7 @@ const {getAllProducts,getOne,addProducts,updateTodos,deletetodos,updateDecrease,
     postAdditionalData,
     updateExpiredItems,
     deletestorebillItems,
+    updateProductDetails,
     saveInvoice,
     getInvoices,
     updateSubscription,
@@ -64,7 +65,7 @@ router.get("/api/getyourproducts",VerifyToken,getYourProducts)
 
 
 // router.post("/api/print",usbConnection)
-router.post("/api/create-order", async (req, res) => {
+router.post("/api/create-order", VerifyToken, async (req, res) => {
     try {
         const { amount } = req.body; // Amount in INR
         if (!amount) return res.status(400).json({ message: "Amount is required" });
@@ -89,8 +90,8 @@ router.post("/api/create-order", async (req, res) => {
 
 
 
-router.put("/api/updatekhata/:id",updateKhatas)
-router.delete("/api/deletekhata/:id",deleteKhatas)
+router.put("/api/updatekhata/:id", VerifyToken, updateKhatas)
+router.delete("/api/deletekhata/:id", VerifyToken, deleteKhatas)
 
 router.post("/api/addkhatas",VerifyToken,addKhatas)
 router.get("/api/getAll",VerifyToken,getAllProducts)
@@ -133,7 +134,7 @@ router.post("/api/login", async (req, res) => {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const isPasswordValid = bcrypt.compare(password, userData.password);
+    const isPasswordValid = await bcrypt.compare(password, userData.password);
     if (!isPasswordValid) {
       return res.status(401).json({ message: "Invalid password" });
     }
@@ -154,21 +155,16 @@ router.post("/api/login", async (req, res) => {
   }
 });
 
-router.put("/api/update/:id", updateTodos)
-
-  
-
-
-    router.put("/api/updateDec/:id",updateDecrease)
-
-    router.delete("/api/delete/:id",deletetodos)
-
-    router.get("/api/MoreDetails/:id",MoreDetails)
+router.put("/api/update/:id", VerifyToken, updateTodos)
+router.put("/api/updateProduct/:id", VerifyToken, updateProductDetails)
+router.put("/api/updateDec/:id", VerifyToken, updateDecrease)
+router.delete("/api/delete/:id", VerifyToken, deletetodos)
+router.get("/api/MoreDetails/:id", VerifyToken, MoreDetails)
 
 // // router.get("/api/MoreDetails/:id",getOne)
 
-router.put("/api/expiryItems",expiryDateHandler)
-router.put("/api/updateItems",updateExpiredItems)
+router.put("/api/expiryItems", VerifyToken, expiryDateHandler)
+router.put("/api/updateItems", VerifyToken, updateExpiredItems)
 
 router.post("/api/invoices", VerifyToken, saveInvoice)
 router.get("/api/invoices", VerifyToken, getInvoices)

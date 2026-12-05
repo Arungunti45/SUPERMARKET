@@ -335,18 +335,9 @@
 
 // export default Hero;
 import React, { useState, useRef, useEffect } from "react";
-import axios from "axios";
 import image from "../assets/noImage.jpg";
 import { useNotification } from "../Context/NotificationContext";
-
-/* ================= AXIOS INSTANCE ================= */
-const api = axios.create({
-  baseURL: "https://supermarket-jn89.onrender.com",
-  timeout: 10000,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+import api from "../api";
 
 const Hero = ({ onProductAdded }) => {
   const myref = useRef(null);

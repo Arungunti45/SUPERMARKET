@@ -295,21 +295,12 @@
 
 // export default About;
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import Hero from "../Components/Hero";
 import { useNotification } from "../Context/NotificationContext";
 import noImage from "../assets/noImage.jpg";
 import { DAILY_GROCERIES_100, getProductImage } from "../data/dailyGroceries100";
-
-/* ================= AXIOS INSTANCE ================= */
-const api = axios.create({
-  baseURL: "https://supermarket-jn89.onrender.com",
-  timeout: 8000,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
+import api from "../api";
 
 const About = () => {
   const Navigate = useNavigate();
@@ -318,6 +309,8 @@ const About = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(true);
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const data = JSON.parse(localStorage.getItem("userToken"));
   const userToken = data?.token;
@@ -462,6 +455,66 @@ const About = () => {
     if (!item.isExpired) Navigate(`/MoreDetails/${item._id}`);
   };
 
+  const openEditModal = (item, e) => {
+    e.stopPropagation();
+    setEditingProduct({
+      _id: item._id,
+      productname: item.productname || "",
+      productCategory: item.productCategory || "Others",
+      productQuantity: item.productQuantity ?? 0,
+      productActualPrice: item.productActualPrice ?? 0,
+      productSellingPrice: item.productSellingPrice ?? 0,
+      ProductExpiry: item.ProductExpiry ? String(item.ProductExpiry).slice(0, 10) : "",
+    });
+  };
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    setSavingEdit(true);
+    try {
+      const { _id, ...payload } = editingProduct;
+      const res = await api.put(`/api/updateProduct/${_id}`, payload);
+      setAllProducts((prev) =>
+        prev.map((p) => (p._id === _id ? { ...p, ...res.data } : p))
+      );
+      toast.success(`Updated "${editingProduct.productname}"`);
+      setEditingProduct(null);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to update product");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const exportInventoryCsv = () => {
+    const headers = [
+      "Name",
+      "Category",
+      "Quantity",
+      "MRP/Actual Price",
+      "Selling Price",
+      "Expiry",
+    ];
+    const rows = filteredProducts.map((p) => [
+      `"${String(p.productname || "").replace(/"/g, '""')}"`,
+      `"${String(p.productCategory || "").replace(/"/g, '""')}"`,
+      Number(p.productQuantity) || 0,
+      Number(p.productActualPrice) || 0,
+      Number(p.productSellingPrice) || 0,
+      `"${String(p.ProductExpiry || "").slice(0, 10)}"`,
+    ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `inventory-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("Inventory exported to CSV");
+  };
+
   const filteredProducts = allProducts.filter(
     (p) =>
       (category === "All" || p.productCategory === category) &&
@@ -469,7 +522,7 @@ const About = () => {
   );
 
   return (
-    <div className="bg-gray-50/70 min-h-screen">
+    <div className="bg-gray-50/70 min-h-[calc(100vh-4rem)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-8">
         <Hero onProductAdded={fetchProducts} />
 
@@ -501,13 +554,22 @@ const About = () => {
             />
           </div>
 
-          <div className="flex items-center justify-between mb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
               Available Products
             </h1>
-            <span className="text-xs sm:text-sm font-medium text-gray-500 bg-white px-3 py-1 rounded-full border border-gray-200">
-              {filteredProducts.length} {filteredProducts.length === 1 ? "item" : "items"}
-            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={exportInventoryCsv}
+                className="text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-full border border-indigo-200 transition"
+              >
+                ⬇ Export CSV
+              </button>
+              <span className="text-xs sm:text-sm font-medium text-gray-500 bg-white px-3 py-1 rounded-full border border-gray-200">
+                {filteredProducts.length} {filteredProducts.length === 1 ? "item" : "items"}
+              </span>
+            </div>
           </div>
 
         {loading ? (
@@ -539,6 +601,14 @@ const About = () => {
                       : ""
                   }`}
                 >
+                  <button
+                    type="button"
+                    onClick={(e) => openEditModal(item, e)}
+                    aria-label={`Edit ${item.productname}`}
+                    className="absolute top-2.5 right-11 bg-blue-600 text-white w-7 h-7 flex items-center justify-center rounded-full shadow hover:bg-blue-700 transition text-xs font-bold"
+                  >
+                    ✎
+                  </button>
                   <button
                     type="button"
                     onClick={(e) => handleDelete(item, e)}
@@ -611,6 +681,140 @@ const About = () => {
           )}
         </section>
       </div>
+
+      {editingProduct && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => setEditingProduct(null)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSaveEdit}
+            className="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-gray-900">Edit Product</h2>
+              <button
+                type="button"
+                onClick={() => setEditingProduct(null)}
+                className="text-gray-400 hover:text-gray-600 font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-3 text-sm">
+              <div>
+                <label className="block font-medium text-gray-700 mb-1">Product Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editingProduct.productname}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, productname: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Category</label>
+                  <select
+                    value={editingProduct.productCategory}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, productCategory: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border rounded-lg"
+                  >
+                    <option>Vegetables</option>
+                    <option>Biscuits</option>
+                    <option>Stationery</option>
+                    <option>Cosmetics</option>
+                    <option>Snacks & Chips</option>
+                    <option>Chocolates</option>
+                    <option>Bathroom Essentials</option>
+                    <option>Edible Oils</option>
+                    <option>Others</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Quantity</label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={editingProduct.productQuantity}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, productQuantity: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">MRP / Actual (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={editingProduct.productActualPrice}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, productActualPrice: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border rounded-lg"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-gray-700 mb-1">Selling Price (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={editingProduct.productSellingPrice}
+                    onChange={(e) =>
+                      setEditingProduct({ ...editingProduct, productSellingPrice: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border rounded-lg"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-medium text-gray-700 mb-1">Expiry Date</label>
+                <input
+                  type="date"
+                  required
+                  value={editingProduct.ProductExpiry}
+                  onChange={(e) =>
+                    setEditingProduct({ ...editingProduct, ProductExpiry: e.target.value })
+                  }
+                  className="w-full px-3 py-2 border rounded-lg"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition disabled:opacity-60"
+              >
+                {savingEdit ? "Saving..." : "Save Changes"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditingProduct(null)}
+                className="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

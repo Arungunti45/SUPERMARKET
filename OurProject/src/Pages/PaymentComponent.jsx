@@ -112,7 +112,7 @@ const PaymentComponent = () => {
     };
     
     return (
-        <div className="bg-gray-50 min-h-screen p-6">
+        <div className="bg-gray-50 min-h-[calc(100vh-4rem)] p-6">
             {/* Header */}
             <div className="text-center mb-10">
                 <h1 className="text-4xl font-bold text-indigo-600">DukaanTrack Premium</h1>

@@ -1,6 +1,10 @@
 const mongoose=require("mongoose")
 const ConnectDB=async()=>{
-    const uri=process.env.MONGODB_URI || "mongodb+srv://revanthrevi131:3LyaM6DeU1TSLtmb@cluster0.vvaicm9.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0"
+    const uri=process.env.MONGODB_URI;
+    if(!uri){
+        console.error("MONGODB_URI environment variable is not set");
+        return;
+    }
 try {
     await mongoose.connect(uri,{dbName:"TodosConnection"})
 

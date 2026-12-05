@@ -19,15 +19,15 @@ import { useNotification } from "../Context/NotificationContext";
 import { getProductImage } from "../data/dailyGroceries100";
 import noImage from "../assets/noImage.jpg";
 import { printViaBluetooth } from "../utils/bluetoothPrint";
+import { API_BASE_URL } from "../config";
 
 const api = axios.create({
-  baseURL: "https://supermarket-jn89.onrender.com",
+  baseURL: API_BASE_URL,
   timeout: 30000,
   headers: { "Content-Type": "application/json" },
 });
 
-const PAYMENT_API_BASE =
-  import.meta.env.VITE_API_URL || "https://supermarket-jn89.onrender.com";
+const PAYMENT_API_BASE = API_BASE_URL;
 
 const CATEGORIES = [
   "All",
@@ -68,6 +68,8 @@ const Billing = () => {
     new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
   );
   const [processing, setProcessing] = useState(false);
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [taxPercent, setTaxPercent] = useState(0);
   const [receipt, setReceipt] = useState(null);
   const [showHistory, setShowHistory] = useState(false);
   const [billHistory, setBillHistory] = useState(() =>
@@ -226,13 +228,24 @@ const Billing = () => {
       mrpTotal += mrp * item.qty;
       totalUnits += item.qty;
     });
+    const discPct = Math.max(0, Math.min(Number(discountPercent) || 0, 100));
+    const taxPct = Math.max(0, Math.min(Number(taxPercent) || 0, 100));
+    const discountAmount = Number(((sellingTotal * discPct) / 100).toFixed(2));
+    const afterDiscount = Math.max(sellingTotal - discountAmount, 0);
+    const taxAmount = Number(((afterDiscount * taxPct) / 100).toFixed(2));
+    const grandTotal = Number((afterDiscount + taxAmount).toFixed(2));
     return {
       sellingTotal,
       mrpTotal,
       savings: Math.max(mrpTotal - sellingTotal, 0),
+      discountPercent: discPct,
+      discountAmount,
+      taxPercent: taxPct,
+      taxAmount,
+      grandTotal,
       totalUnits,
     };
-  }, [cart]);
+  }, [cart, discountPercent, taxPercent]);
 
   const finalizeSale = async (modeUsed) => {
     setProcessing(true);
@@ -259,11 +272,12 @@ const Billing = () => {
         )
       );
 
+      const payableTotal = totals.grandTotal ?? totals.sellingTotal;
       const paidNow =
         modeUsed === "Udhaar"
           ? Number(udhaarPaid || 0)
-          : totals.sellingTotal;
-      const balanceDue = Math.max(totals.sellingTotal - paidNow, 0);
+          : payableTotal;
+      const balanceDue = Math.max(payableTotal - paidNow, 0);
 
       // 3. Record Udhaar if payment mode is Udhaar
       if (modeUsed === "Udhaar") {
@@ -488,7 +502,7 @@ const Billing = () => {
   };
 
   return (
-    <div className="bg-gray-50/70 min-h-screen">
+    <div className="bg-gray-50/70 min-h-[calc(100vh-4rem)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-10">
         {/* Header & 3-Step Workflow Bar */}
         <header className="mb-6 space-y-4">
@@ -933,14 +947,61 @@ const Billing = () => {
                   )}
                 </div>
 
-                <div className="mt-5 p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1 text-sm">
+                <div className="mt-4 grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      Discount (%)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      value={discountPercent}
+                      onChange={(e) => setDiscountPercent(e.target.value)}
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      GST / Tax (%)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                      value={taxPercent}
+                      onChange={(e) => setTaxPercent(e.target.value)}
+                      className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4 p-3.5 rounded-xl bg-gray-50 border border-gray-200 space-y-1 text-sm">
                   <div className="flex justify-between text-gray-600">
                     <span>Items in Cart</span>
                     <span className="font-semibold">{totals.totalUnits}</span>
                   </div>
-                  <div className="flex justify-between font-extrabold text-base text-gray-900">
+                  <div className="flex justify-between text-gray-600">
+                    <span>Subtotal</span>
+                    <span>₹{totals.sellingTotal.toFixed(2)}</span>
+                  </div>
+                  {totals.discountAmount > 0 && (
+                    <div className="flex justify-between text-emerald-700">
+                      <span>Discount ({totals.discountPercent}%)</span>
+                      <span>-₹{totals.discountAmount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {totals.taxAmount > 0 && (
+                    <div className="flex justify-between text-gray-700">
+                      <span>GST ({totals.taxPercent}%)</span>
+                      <span>+₹{totals.taxAmount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between font-extrabold text-base text-gray-900 pt-1 border-t border-gray-200">
                     <span>Amount to Pay</span>
-                    <span>₹{totals.sellingTotal}</span>
+                    <span>₹{totals.grandTotal.toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -955,11 +1016,11 @@ const Billing = () => {
                     {processing
                       ? "Processing..."
                       : paymentMode === "UPI / Card"
-                      ? `Pay ₹${totals.sellingTotal} via Razorpay`
+                      ? `Pay ₹${totals.grandTotal.toFixed(2)} via Razorpay`
                       : paymentMode === "Udhaar" &&
                         Number(udhaarPaid || 0) > 0 &&
                         udhaarPayVia === "UPI / Card"
-                      ? `Pay ₹${Math.min(Number(udhaarPaid || 0), totals.sellingTotal)} via Razorpay & Save Udhaar`
+                      ? `Pay ₹${Math.min(Number(udhaarPaid || 0), totals.grandTotal)} via Razorpay & Save Udhaar`
                       : `Confirm ${paymentMode} & Deduct Stock`}
                   </span>
                 </button>

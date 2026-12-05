@@ -123,9 +123,11 @@ import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
 import { useNotification } from "../Context/NotificationContext";
 
+import { API_BASE_URL } from "../config";
+
 // ================= AXIOS INSTANCE =================
 const api = axios.create({
-  baseURL: "https://supermarket-jn89.onrender.com",
+  baseURL: API_BASE_URL,
   timeout: 8000, // fail fast instead of hanging
   headers: {
     "Content-Type": "application/json",

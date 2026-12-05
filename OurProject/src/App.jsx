@@ -1,17 +1,12 @@
 // 
-import React, { useState } from 'react'
+import React, { Suspense, lazy, useState } from 'react'
 import Navbar from './Components/Navbar'
 import Hero from './Components/Hero'
 import Home from './Pages/Home'
 import { Route,Routes } from 'react-router-dom'
-import About from './Pages/About'
 import Contact from './Pages/Contact'
 import Landing from './Components/Landing'
-import Features from './Components/Features'
 import MoreDetails from './Components/MoreDetails'
-import axios from "axios"
-import CheckExpires from './Pages/CheckExpires'
-import OurStore from './Pages/OurStore'
 import Profile from './Pages/Profile'
 import Notifications from './Pages/Notifications'
 import Signup from './Pages/Signup'
@@ -19,13 +14,18 @@ import Login from './Pages/Login'
 import PaymentComponent from './Pages/PaymentComponent'
 import UdhaarForm from './Pages/UdhaarForm'
 import UdhaarCheckForm from './Pages/UdhaarCheckForm'
-import UdhaarList from './Pages/UdhaarList'
-import BluetoothPrinter from './Pages/BluetoothPrinter'
 import PrinterDiscovery from './Pages/PrinterDiscovery'
 import AddPersnolStore from './Pages/AddPersnolStore'
 import AddOwnStore from './Pages/AddOwnStore'
-import YourPostedProducts from './Pages/YourPostedProducts'
-import Billing from './Pages/Billing'
+
+const About = lazy(() => import('./Pages/About'))
+const CheckExpires = lazy(() => import('./Pages/CheckExpires'))
+const OurStore = lazy(() => import('./Pages/OurStore'))
+const UdhaarList = lazy(() => import('./Pages/UdhaarList'))
+const BluetoothPrinter = lazy(() => import('./Pages/BluetoothPrinter'))
+const YourPostedProducts = lazy(() => import('./Pages/YourPostedProducts'))
+const Billing = lazy(() => import('./Pages/Billing'))
+const InvoiceHistory = lazy(() => import('./Pages/InvoiceHistory'))
 // import ExpiredProducts from './Components/ExpiredProducts'
 
 // YourPostedProducts
@@ -34,23 +34,29 @@ import Billing from './Pages/Billing'
 
 
 const App = () => {
-  // const[AllData,setAllData]=useState([])
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem('sidebarCollapsed') === 'true'
+  );
 
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem('sidebarCollapsed', String(next));
+      return next;
+    });
+  };
 
-//   const FetchingData=async()=>{
-//    axios.get("https://supermarket-jn89.onrender.com/api/getAll").then((response) => {
-//       console.log();
-
-//       setAllData(response.data);
-//     });
-// }
-// FetchingData()
   return (
     <div className="min-h-screen flex flex-col">
       <header>
-        <Navbar />
+        <Navbar collapsed={sidebarCollapsed} onToggleCollapse={toggleSidebar} />
       </header>
-      <main className="flex-1 pt-16 pb-24 lg:pb-8">
+      <main
+        className={`flex-1 pt-14 lg:pt-16 pb-24 lg:pb-8 bg-gray-50 transition-all duration-200 ${
+          sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-60'
+        }`}
+      >
+        <Suspense fallback={<div className="p-8 text-center text-sm text-gray-500">Loading...</div>}>
         <Routes>
         <Route path="/home" element={<Home/>}></Route>
            <Route path="/about" element={<About/>}></Route>
@@ -76,6 +82,7 @@ const App = () => {
 <Route path='/addownstore' element={<AddOwnStore/>}></Route>
 <Route path='/yourpostedproducts' element={<YourPostedProducts/>}></Route>
 <Route path='/billing' element={<Billing/>}></Route>
+<Route path='/invoices' element={<InvoiceHistory/>}></Route>
 
 
 
@@ -86,6 +93,7 @@ const App = () => {
 
 
       </Routes>
+      </Suspense>
       </main>
 
       {/* <Hero></Hero> */}

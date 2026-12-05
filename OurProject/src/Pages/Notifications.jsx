@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config";
 import LowStocks from "./LowStocks";
 import { getProductImage } from "../data/dailyGroceries100";
 import noImage from "../assets/noImage.jpg";
@@ -16,7 +17,7 @@ const Notifications = () => {
 
   const fetchData = async () => {
     try {
-      const response = await axios.get("https://supermarket-jn89.onrender.com/api/getAll", {
+      const response = await axios.get(`${API_BASE_URL}/api/getAll`, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
 

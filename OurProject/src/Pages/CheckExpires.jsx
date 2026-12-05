@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/solid";
 import ExpiredProducts from "../Components/ExpiredProducts";
 import { useNotification } from "../Context/NotificationContext";
@@ -22,7 +23,7 @@ const CheckExpires = () => {
 
   const fetchData = async () => {
     try {
-      const response = await axios.get("https://supermarket-jn89.onrender.com/api/getAll", {
+      const response = await axios.get(`${API_BASE_URL}/api/getAll`, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
 
@@ -76,7 +77,7 @@ const CheckExpires = () => {
     if (!ok) return;
 
     try {
-      await axios.delete(`https://supermarket-jn89.onrender.com/api/delete/${id}`, {
+      await axios.delete(`${API_BASE_URL}/api/delete/${id}`, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
       toast.success("Product deleted successfully");

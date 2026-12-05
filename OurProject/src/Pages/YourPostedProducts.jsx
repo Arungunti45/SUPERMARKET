@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config";
 import { useNotification } from "../Context/NotificationContext";
 
 const YourPostedProducts = () => {
@@ -18,7 +19,7 @@ const YourPostedProducts = () => {
   const fetchData = async () => {
     try {
       const res = await axios.get(
-        "https://supermarket-jn89.onrender.com/api/getyourproducts",
+        `${API_BASE_URL}/api/getyourproducts`,
         { headers: { Authorization: `Bearer ${userToken}` } }
       );
       setAlldata(res.data);
@@ -31,7 +32,7 @@ const YourPostedProducts = () => {
   const fetchBillData = async () => {
     try {
       const res = await axios.get(
-        "https://supermarket-jn89.onrender.com/api/getstorebill",
+        `${API_BASE_URL}/api/getstorebill`,
         { headers: { Authorization: `Bearer ${userToken}` } }
       );
       setbilldata(res.data);
@@ -66,7 +67,7 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
   console.log(prod,"productssss");
   
   try {
-    await axios.post("https://supermarket-jn89.onrender.com/api/printstorebill", {
+    await axios.post(`${API_BASE_URL}/api/printstorebill`, {
       name:  prod.name,
       price: prod.price,
       quantity:Number(1)
@@ -98,7 +99,7 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
 
     try {
       await axios.delete(
-        "https://supermarket-jn89.onrender.com/api/removeitemsfromcart",
+        `${API_BASE_URL}/api/removeitemsfromcart`,
         {
           headers: { Authorization: `Bearer ${userToken}` },
           data: { prod },
@@ -202,7 +203,7 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
 
       // clear bill from DB
       await axios.delete(
-        "https://supermarket-jn89.onrender.com/api/deletestorebillprint",
+        `${API_BASE_URL}/api/deletestorebillprint`,
         { headers: { Authorization: `Bearer ${userToken}` } }
       );
       fetchBillData();
@@ -218,7 +219,7 @@ const handleIncrease = async (storeId, prodIndex, prod) => {
   let owner, stored;
 
   return (
-    <div className="bg-gray-100 min-h-screen">
+    <div className="bg-gray-50 min-h-[calc(100vh-4rem)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-8">
         <h1 className="text-2xl font-bold mb-4">Your Posted Products</h1>
 

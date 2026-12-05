@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import { API_BASE_URL } from "../config";
 import { useNavigate } from "react-router-dom";
 import { useNotification } from "../Context/NotificationContext";
 
@@ -21,7 +22,7 @@ const AddOwnStore = () => {
   useEffect(() => {
     const checkStore = async () => {
       try {
-        const res = await axios.get("https://supermarket-jn89.onrender.com/api/getyourproducts", {
+        const res = await axios.get(`${API_BASE_URL}/api/getyourproducts`, {
           headers: { Authorization: `Bearer ${userToken}` },
         });
         if (res.data && res.data.length > 0) {
@@ -72,7 +73,7 @@ const AddOwnStore = () => {
     };
 
     try {
-      await axios.post("https://supermarket-jn89.onrender.com/api/poststoredata", storeData, {
+      await axios.post(`${API_BASE_URL}/api/poststoredata`, storeData, {
         headers: { Authorization: `Bearer ${userToken}` },
       });
       toast.success("Store & products added successfully!");
